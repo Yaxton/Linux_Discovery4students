@@ -171,3 +171,12 @@ Les relectures successives ont rendu 28, 37, 21, 15 puis 3 constats, de moins en
 ### Publication par étiquette
 
 `tools/publier.sh` prépare, vérifie et pousse une version étiquetée : la référence que `bootstrap.sh` clone par défaut et celle des commandes de la documentation sont réécrites ensemble, T10 refuse qu'elles diffèrent, et la publication est refusée si le rapport de tests versionné ne décrit pas exactement l'arbre à publier. La récupération par étiquette annotée a été essayée sur un dépôt local. Tant que l'étiquette n'est pas posée, tout pointe sur `main`.
+
+## 29 novembre 2026 : publication, et une version v1 à ne pas utiliser
+
+- **v1 publiée** (branche `main` et étiquette) après un cycle complet vert sur chacune des trois bases.
+- **L'épreuve finale a échoué** : la commande du README, tapée telle quelle sur une cible propre, s'arrête au premier contrôle sur « Dépôt git injoignable ». La sonde du dépôt utilisait `wget --spider`, qui envoie une requête HEAD, et GitHub refuse HEAD sur cette adresse (405). Rien n'est modifié sur la machine, mais **v1 ne peut pas servir en ligne**.
+- **Pourquoi les cycles ne l'avaient pas vu** : le banc sert le dépôt à la cible par `git://`, à travers son tunnel. La sonde et le clone par `https` n'étaient donc jamais joués. La spec demandait cette épreuve après publication (section 9.3) : elle a fait son travail.
+- **Correctif** : la sonde lit vraiment l'adresse (GET). Une étiquette publiée ne se modifie pas : la correction est dans v2.
+- **Tests ajoutés** : TP, dans chaque cycle, lance le bootstrap de l'arbre de travail contre le dépôt public en `https` (dernière étiquette publiée), pour ne plus dépendre du seul tunnel. TE, à lancer après chaque publication (`TESTS=TE tests/run-all.sh`), joue la commande exacte du README sur cible propre et compare le commit installé à celui de l'étiquette.
+- **Leçon** : tout chemin que le banc remplace par un raccourci doit aussi avoir une épreuve sur le vrai chemin.

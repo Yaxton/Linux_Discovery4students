@@ -5,6 +5,7 @@
 #   tests/run-all.sh --publier    idem, puis copie le rapport dans docs/ (un fichier par base de test)
 #
 # La variable TESTS limite le cycle (exemple : TESTS="T10" tests/run-all.sh).
+# Après une publication : TESTS=TE tests/run-all.sh joue la commande du README.
 # Les sorties brutes vont dans dist/rapports/<date>/ (non versionné).
 set -Eeuo pipefail
 
@@ -46,19 +47,23 @@ fi
 . "$RACINE/tests/t03-ctf.sh"
 # shellcheck source=tests/ta-accueil.sh
 . "$RACINE/tests/ta-accueil.sh"
+# shellcheck source=tests/tp-publication.sh
+. "$RACINE/tests/tp-publication.sh"
 
-TESTS="${TESTS:-T10 T9 T1 T2 T3 T5 T6 TA}"
+TESTS="${TESTS:-T10 T9 T1 T2 T3 T5 T6 TA TP}"
 DEBUT_CYCLE=$(date +%s)
 MEDIA_INFO="non relevé"
 
-TESTS_CONNUS="T10 T9 T1 T2 T3 T5 T6 TA"
+TESTS_CONNUS="T10 T9 T1 T2 T3 T5 T6 TA TP"
+# Hors du cycle, à lancer seul après une publication : TESTS=TE tests/run-all.sh
+TESTS_HORS_CYCLE="TE"
 
 demande() { [[ " $TESTS " == *" $1 "* ]]; }
 
 # Un nom de test inconnu ne doit pas donner un cycle vert qui n'a rien exécuté.
 for test_demande in $TESTS; do
-    if [[ " $TESTS_CONNUS " != *" $test_demande "* ]]; then
-        echo "Test inconnu : $test_demande (connus : $TESTS_CONNUS ; T4 fait partie de T3)." >&2
+    if [[ " $TESTS_CONNUS $TESTS_HORS_CYCLE " != *" $test_demande "* ]]; then
+        echo "Test inconnu : $test_demande (connus : $TESTS_CONNUS $TESTS_HORS_CYCLE ; T4 fait partie de T3)." >&2
         exit 2
     fi
 done
@@ -157,7 +162,7 @@ derouler() {
         t10_qualite
     fi
 
-    if demande T9 || demande T1 || demande T2 || demande T3 || demande T5 || demande T6 || demande TA; then
+    if demande T9 || demande T1 || demande T2 || demande T3 || demande T5 || demande T6 || demande TA || demande TP; then
         servir_demarrer
         echo "Arbre servi à la cible : commit de test $COMMIT_TEST (identique à HEAD : $ARBRE_PROPRE)"
     fi
@@ -207,6 +212,16 @@ derouler() {
         t9_verrou
         remise_a_zero
         t9_horloge
+    fi
+
+    if demande TP; then
+        remise_a_zero
+        tp_depot_public
+    fi
+
+    if demande TE; then
+        remise_a_zero
+        te_version_publiee
     fi
 
     # Chaque test demandé doit avoir rendu au moins un résultat.

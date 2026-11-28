@@ -35,7 +35,7 @@ Le bootstrap refuse toute autre version du système.
 2. Ouvrir un terminal dans ta session et lancer une seule commande, en remplaçant le prénom :
 
    ```sh
-   wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v1/bootstrap.sh | sudo bash -s -- --prenom Alex
+   wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v2/bootstrap.sh | sudo bash -s -- --prenom Alex
    ```
 
 3. Attendre le bilan. S'il est vert (`BILAN : OK`), fermer ta session : sur l'écran de connexion, le stagiaire choisit son prénom, mot de passe `linux`.
@@ -90,6 +90,7 @@ La boucle de test part d'une VM cible remise à son état propre, lance le boots
 ```sh
 cp .env.lab.exemple .env.lab     # puis adapter au lab
 tests/run-all.sh                 # cycle complet, sans intervention
+TESTS=TE tests/run-all.sh        # après une publication : la commande ci-dessus, depuis l'adresse publique
 ```
 
 La cible de test ne diffère d'une machine du jour J que par un serveur SSH et un sudo sans mot de passe pour le compte admin (détail dans `docs/journal.md`).
