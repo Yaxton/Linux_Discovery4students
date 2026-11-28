@@ -87,7 +87,7 @@ case "${1:-reset}" in
     rapport)
         LAB_RAPPORT="${LAB_RAPPORT:-rapport-tests.md}"
         [[ $LAB_RAPPORT =~ ^rapport-tests(-[a-z-]+)?\.md$ ]] || {
-            echo "LAB_RAPPORT : nom attendu de la forme rapport-tests-xxx.md." >&2
+            echo "LAB_RAPPORT : nom attendu de la forme rapport-tests-xxx.md (minuscules et tirets seulement)." >&2
             exit 2
         }
         printf '%s\n' "$LAB_RAPPORT"

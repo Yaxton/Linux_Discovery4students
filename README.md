@@ -63,10 +63,10 @@ sudo decouverte-admin etat          # où en est le stagiaire : missions, indice
 sudo decouverte-admin reset         # remet la chasse aux codes à zéro, avec de nouveaux codes
 sudo decouverte-admin promouvoir    # donne au stagiaire le grade d'administrateur (groupe sudo)
 sudo decouverte-admin retrograder   # lui retire ce grade
-sudo decouverte-admin clavier       # règle le clavier en français (AZERTY) pour toutes les sessions
+sudo decouverte-admin clavier       # règle le clavier en français (AZERTY), puis fait choisir de nouveau ton mot de passe
 ```
 
-Elles se tapent sous ton compte. Depuis le terminal du stagiaire : `su - TON_COMPTE`, la commande, puis `exit`.
+Elles se tapent sous ton compte. Depuis un terminal du stagiaire, hors de GameShell : `su - TON_COMPTE`, la commande, puis `exit`.
 
 ## Organisation du dépôt
 

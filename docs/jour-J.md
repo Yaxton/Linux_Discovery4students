@@ -112,6 +112,8 @@ sudo decouverte-admin etat     # ton mot de passe, encore
 exit                           # tu rends le terminal au stagiaire
 ```
 
+Si ce terminal est dans GameShell (invite `[mission N] $`), ouvre-en un autre avec Ctrl+Alt+T et ferme-le ensuite : dans le jeu, `su` et `sudo` répondent « command not found », et `exit` fermerait sa partie.
+
 ## 7. Solutions des missions
 
 Les codes sont tirés au hasard à l'installation : ils ne figurent nulle part dans ce dépôt. Les commandes ci-dessous sont celles du troisième indice de chaque mission.

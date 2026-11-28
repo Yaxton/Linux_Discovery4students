@@ -99,19 +99,42 @@ EOF
         resultat TA KO "clavier « us » : avertissement, rappel ou bilan vert absent, code $code (voir TA-clavier-bootstrap.txt)"
     fi
 
-    cible_script >"$sortie" 2>&1 <<EOF || true
-disposition_ecran() { sudo env DISPLAY=:0 XAUTHORITY=/var/run/lightdm/root/:0 setxkbmap -query | sed -n 's/^layout: *//p'; }
-echo "écran avant correction : \$(disposition_ecran)"
-$correction
-sleep 2
-echo "fichier après correction : \$(grep -E '^XKB(LAYOUT|VARIANT)=' /etc/default/keyboard | paste -sd' ')"
-echo "écran après correction : \$(disposition_ecran)"
-EOF
+    # Dans un vrai terminal, sous le compte du tuteur : la commande règle le
+    # clavier, puis lui fait choisir de nouveau son mot de passe.
+    local outils='disposition_ecran() { sudo env DISPLAY=:0 XAUTHORITY=/var/run/lightdm/root/:0 setxkbmap -query | sed -n "s/^layout: *//p"; }'
+    scp -q "$RACINE/tests/accueil/clavier.scenario" "$CIBLE:$DOSSIER_TESTS/"
+    {
+        # shellcheck disable=SC2016
+        cible "$outils"'; echo "écran avant correction : $(disposition_ecran)"'
+        # shellcheck disable=SC2016
+        cible "python3 $DOSSIER_TESTS/pilote-pty.py \"\$HOME\" $DOSSIER_TESTS/clavier.scenario -- bash" || echo "pilote : code $?"
+        # shellcheck disable=SC2016
+        cible "$outils"'; sleep 2; echo "fichier après correction : $(grep -E "^XKB(LAYOUT|VARIANT)=" /etc/default/keyboard | paste -sd" ")"; echo "écran après correction : $(disposition_ecran)"'
+    } >"$sortie" 2>&1 || true
     if grep -qx "écran avant correction : us" "$sortie" \
         && grep -qx 'fichier après correction : XKBLAYOUT="fr" XKBVARIANT=""' "$sortie" \
         && grep -qx "écran après correction : fr" "$sortie"; then
         resultat TA OK "« $correction » : le fichier système et l'écran de connexion passent de « us » à « fr » sans redémarrage"
     else
         resultat TA KO "« $correction » ne remet pas le clavier en français (voir TA-clavier.txt)"
+    fi
+    if grep -qF "Choisis-le de nouveau maintenant" "$sortie" && ! grep -q "MOTIF NON VU\|^pilote : code" "$sortie" \
+        && grep -qE "mis à jour avec succès|updated successfully" "$sortie"; then
+        resultat TA OK "« $correction » dans un terminal : elle fait choisir de nouveau le mot de passe du tuteur, et le changement réussit"
+    else
+        resultat TA KO "« $correction » ne fait pas choisir de nouveau le mot de passe (voir TA-clavier.txt)"
+    fi
+
+    # Sans terminal (pas de saisie possible), elle donne la commande à taper.
+    cible_script >"$SORTIES/TA-clavier-sans-terminal.txt" 2>&1 <<EOF || true
+sudo sed -i -e 's/^XKBLAYOUT=.*/XKBLAYOUT="us"/' /etc/default/keyboard
+$correction </dev/null
+$correction </dev/null
+EOF
+    if [[ $(grep -c "Tape tout de suite : sudo passwd " "$SORTIES/TA-clavier-sans-terminal.txt") -eq 1 ]] \
+        && [[ $(grep -c "^OK  Clavier réglé en français" "$SORTIES/TA-clavier-sans-terminal.txt") -eq 2 ]]; then
+        resultat TA OK "« $correction » sans terminal : elle donne la commande du mot de passe, et ne redemande rien quand le clavier est déjà en français"
+    else
+        resultat TA KO "« $correction » sans terminal (voir TA-clavier-sans-terminal.txt)"
     fi
 }

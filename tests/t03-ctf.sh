@@ -193,11 +193,12 @@ t5_reboot_reset() {
         resultat T5 KO "après redémarrage, decouverte-admin verifier signale des KO (voir T5-redemarrage.txt)"
     fi
 
-    # Le stagiaire abîme des missions : dossier effacé, service arrêté, fichier supprimé.
+    # Des missions sont abîmées : dossier effacé, dossier rendu illisible par le
+    # stagiaire (chmod -r), service arrêté, fichier supprimé.
     # Le moteur doit tout remettre en place sans changer les codes.
     codes_avant=$(cible 'sudo sha256sum /var/lib/decouverte/secrets/codes')
     {
-        cible 'sudo rm -rf /home/stagiaire/missions/01-cachette && sudo systemctl stop espion.service && sudo rm -f /srv/coffre/code-secret.txt'
+        cible 'sudo rm -rf /home/stagiaire/missions/01-cachette && sudo su - stagiaire -c "chmod -r missions/02-labyrinthe" && sudo systemctl stop espion.service && sudo rm -f /srv/coffre/code-secret.txt'
         echo "--- decouverte-admin verifier, missions abîmées"
         cible 'sudo decouverte-admin verifier | grep -E "^KO|^BILAN"' || true
         echo "--- decouverte-ctf installer"
@@ -206,23 +207,33 @@ t5_reboot_reset() {
         cible 'sudo decouverte-admin verifier | grep -E "^KO|^BILAN"' || true
     } >"$SORTIES/T5-reparation.txt" 2>&1
     codes_apres=$(cible 'sudo sha256sum /var/lib/decouverte/secrets/codes')
-    if [[ $(grep -c '^KO' "$SORTIES/T5-reparation.txt") -eq 3 ]] && grep -q '^MODIFIE' "$SORTIES/T5-reparation.txt" \
+    if [[ $(grep -c '^KO' "$SORTIES/T5-reparation.txt") -eq 4 ]] && grep -q '^MODIFIE' "$SORTIES/T5-reparation.txt" \
         && [[ $(tail -n 1 "$SORTIES/T5-reparation.txt") == *" 0 KO" ]] && [[ -n $codes_avant && $codes_avant == "$codes_apres" ]]; then
-        resultat T5 OK "trois missions abîmées sont détectées par verifier, puis remises en place par le moteur, sans changer les codes"
+        resultat T5 OK "quatre missions abîmées (dossier effacé, dossier rendu illisible, service arrêté, fichier supprimé) sont détectées par verifier, puis remises en place par le moteur, sans changer les codes"
     else
         resultat T5 KO "missions abîmées : détection ou remise en place en défaut (voir T5-reparation.txt)"
     fi
 
     t5_liens_pieges
 
+    # Le jeu doit avoir avancé pour que la remise à zéro prouve quelque chose :
+    # une mission validée, un indice demandé, deux lignes au journal.
+    local progression_de='cd /var/lib/decouverte/etat && cat niveau indices && awk "END { print NR }" journal'
+    local avance remis
+    {
+        en_stagiaire "valider premier-pas-linux" || true
+        en_stagiaire "indice" || true
+    } >"$SORTIES/T5-reset.txt" 2>&1
+    avance=$(cible "$progression_de" | paste -sd' ')
     codes_avant=$(cible 'sudo sha256sum /var/lib/decouverte/secrets/codes')
-    cible 'sudo decouverte-admin reset' >"$SORTIES/T5-reset.txt" 2>&1 || true
+    cible 'sudo decouverte-admin reset' >>"$SORTIES/T5-reset.txt" 2>&1 || true
     codes_apres=$(cible 'sudo sha256sum /var/lib/decouverte/secrets/codes')
-    # shellcheck disable=SC2016
-    if [[ -n $codes_avant && $codes_avant != "$codes_apres" ]] && cible 'test "$(cat /var/lib/decouverte/etat/niveau)" = 0'; then
-        resultat T5 OK "decouverte-admin reset : nouveaux codes et progression à zéro"
+    remis=$(cible "$progression_de" | paste -sd' ')
+    echo "progression avant la remise à zéro : $avance ; après : $remis" >>"$SORTIES/T5-reset.txt"
+    if [[ -n $codes_avant && $codes_avant != "$codes_apres" && $avance == "1 1 2" && $remis == "0 0 0" ]]; then
+        resultat T5 OK "decouverte-admin reset : nouveaux codes, et une partie entamée (mission 1, un indice vu) revient à zéro, journal vidé"
     else
-        resultat T5 KO "decouverte-admin reset n'a pas remis le jeu à zéro (voir T5-reset.txt)"
+        resultat T5 KO "decouverte-admin reset n'a pas remis le jeu à zéro (progression « $avance » puis « $remis », voir T5-reset.txt)"
     fi
     if resoudre T5-resolution; then
         resultat T5 OK "après remise à zéro, les 8 missions sont de nouveau résolues par les indices"
@@ -242,9 +253,9 @@ t5_liens_pieges() {
 etat_de_root() {
     {
         sudo stat -c '%U:%G %a %n' /srv/coffre /srv/coffre/code-secret.txt /var/lib/decouverte/secrets \
-            /var/lib/decouverte/secrets/codes /etc/shadow /etc/sudoers.d/decouverte /etc/bash_completion.d
-        sudo sha256sum /var/lib/decouverte/secrets/codes /etc/shadow /etc/sudoers.d/decouverte
-        sudo ls -A /etc/bash_completion.d
+            /var/lib/decouverte/secrets/codes /etc/shadow /etc/sudoers.d /etc/sudoers.d/decouverte /etc/bash_completion.d
+        sudo sha256sum /srv/coffre/code-secret.txt /var/lib/decouverte/secrets/codes /etc/shadow /etc/sudoers.d/decouverte
+        sudo ls -A /etc/bash_completion.d /etc/sudoers.d
     } | sha256sum | cut -c1-16
 }
 nature() {
@@ -262,7 +273,7 @@ EOF
     {
         cat "$SORTIES/.t5-outils.sh"
         cat <<'EOF'
-sudo su - stagiaire -c 'cd /var/lib/decouverte/etat && rm -f journal indices && ln -s /srv/coffre/code-secret.txt journal && ln -s /var/lib/decouverte/secrets/codes indices && cd && rm -rf missions memo-commandes.txt LISEZ-MOI.txt .bashrc && ln -s /srv/coffre missions && ln -s /etc/bash_completion.d memo-commandes.txt && ln -s /etc/shadow LISEZ-MOI.txt && ln -s /etc/sudoers.d/decouverte .bashrc'
+sudo su - stagiaire -c 'cd /var/lib/decouverte/etat && rm -f journal indices && ln -s /srv/coffre/code-secret.txt journal && ln -s /var/lib/decouverte/secrets/codes indices && cd && rm -rf missions memo-commandes.txt LISEZ-MOI.txt .bashrc && ln -s /srv/coffre missions && ln -s /etc/bash_completion.d memo-commandes.txt && ln -s /etc/sudoers.d LISEZ-MOI.txt && ln -s /etc/sudoers.d/decouverte .bashrc'
 echo "domaine piégé : $(domaine)"
 echo "root avant : $(etat_de_root)"
 codes=$(sudo decouverte-ctf codes-secrets | cut -d' ' -f2)

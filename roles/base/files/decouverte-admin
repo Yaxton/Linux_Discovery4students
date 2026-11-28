@@ -23,7 +23,8 @@ Usage : sudo decouverte-admin <commande>
   reset        remet le jeu à zéro : nouveaux codes, progression effacée
   promouvoir   donne au stagiaire le grade d'administrateur (groupe sudo)
   retrograder  lui retire ce grade
-  clavier      règle le clavier en français (AZERTY) pour toutes les sessions
+  clavier      règle le clavier en français (AZERTY) pour toutes les sessions,
+               puis te fait choisir de nouveau ton mot de passe
 EOF
 }
 
@@ -161,7 +162,11 @@ commande_retrograder() {
 # Le serveur graphique tient sa disposition de /etc/default/keyboard, par udev.
 # « localectl set-x11-keymap » écrit ailleurs et ne change rien à l'écran.
 commande_clavier() {
-    local fichier=/etc/default/keyboard
+    local fichier=/etc/default/keyboard ancienne="" compte="${SUDO_USER:-}"
+    if [[ -r $fichier ]]; then
+        # shellcheck source=/dev/null
+        ancienne=$(. "$fichier" && printf '%s' "${XKBLAYOUT:-}") || ancienne=""
+    fi
     if [[ -f $fichier ]] && grep -q '^XKBLAYOUT=' "$fichier"; then
         sed -i -e 's/^XKBLAYOUT=.*/XKBLAYOUT="fr"/' -e 's/^XKBVARIANT=.*/XKBVARIANT=""/' "$fichier"
     else
@@ -171,6 +176,32 @@ commande_clavier() {
     udevadm settle --timeout=10 || true
     echo "OK  Clavier réglé en français (AZERTY), pour toutes les sessions."
     echo "    Si une session déjà ouverte reste en QWERTY, tape dedans : setxkbmap fr"
+    if [[ $ancienne == fr* ]]; then
+        return 0
+    fi
+
+    # Le clavier vient de changer : un mot de passe choisi avec l'ancien ne se
+    # tape plus avec les mêmes touches. On le fait choisir de nouveau tout de
+    # suite, tant que sudo est ouvert, sinon le tuteur resterait à la porte.
+    echo
+    echo "!!  Ton mot de passe a été choisi avec l'ancien clavier : les mêmes touches"
+    echo "    ne donnent plus les mêmes caractères. Choisis-le de nouveau maintenant"
+    echo "    (si tu viens de le faire, redonne le même)."
+    if [[ -z $compte || $compte == root ]] || ! id "$compte" >/dev/null 2>&1; then
+        echo "    Tape tout de suite : passwd, sous ton compte."
+        return 0
+    fi
+    if [[ ! -t 0 ]]; then
+        echo "    Tape tout de suite : sudo passwd $compte"
+        return 0
+    fi
+    for _ in 1 2 3; do
+        if passwd "$compte"; then
+            return 0
+        fi
+    done
+    echo "KO  Mot de passe inchangé. Avant de fermer ce terminal, tape : sudo passwd $compte"
+    return 1
 }
 
 principal() {

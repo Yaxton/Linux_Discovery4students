@@ -1,0 +1,11 @@
+# Le tuteur corrige le clavier dans un vrai terminal : la commande le règle,
+# puis lui fait choisir de nouveau son mot de passe.
+jusqu'a 20 \$ $
+taper sudo decouverte-admin clavier
+jusqu'a 20 [Nn]ouveau mot de passe|[Nn]ew password
+taper bonjourlinux
+jusqu'a 10 [Rr]etapez|[Rr]etype
+taper bonjourlinux
+jusqu'a 10 mis à jour avec succès|updated successfully
+taper exit
+attendre 1

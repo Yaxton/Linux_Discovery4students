@@ -151,6 +151,19 @@ Trois relecteurs (code lancé en root, documents du jour J, nouveaux tests), pui
 - **Banc de test** : une correction annoncée qui échoue donne un KO au lieu d'arrêter le cycle ; un rapport publié par base de test.
 - **Constat rejeté** : une attente de 20 à 40 minutes derrière le verrou dpkg (l'arrêt des services de mise à jour rend la main aussitôt, vérifié sur les unités de cette version).
 
+### Quatrième relecture (les corrections de la troisième)
+
+Mêmes trois angles : 15 constats, 14 confirmés, 1 rejeté, presque tous mineurs. Tous les constats confirmés sont corrigés.
+
+- **Clavier et mot de passe, suite** : le bootstrap et `decouverte-admin clavier` renvoyaient à la commande seule, sans parler du mot de passe. Un tuteur qui tapait la commande sans lire le dépannage se retrouvait avec un mot de passe qui ne se tape plus. La commande fait maintenant choisir de nouveau le mot de passe, sur place, dès qu'elle change la disposition. Le dépannage conseille pour l'intervalle un mot de passe provisoire qui se tape de la même façon avec les deux claviers (ni a, q, z, w, m, ni chiffre) : il reste bon sur l'écran de connexion même après un redémarrage. TA joue la commande dans un vrai terminal, saisie du mot de passe comprise.
+- **Dossier de mission rendu illisible** (`chmod -r`) : les contrôles des niveaux 1 et 2 font maintenant, sous l'identité du stagiaire, ce que la mission lui demande (lister le dossier, trouver le fichier avec `find`). T5 l'ajoute aux missions abîmées.
+- **`su` dans GameShell** : dans le terminal du jeu, `su` et `sudo` sont remplacés par le jeu. Les trois documents disent d'ouvrir un autre terminal.
+- **Rapport et publication** : le rapport cite le commit figé au début du cycle (un commit fait pendant le cycle ne peut plus s'y glisser), `--publier` refuse un cycle partiel, `tools/publier.sh verifier` contrôle les trois rapports, refuse un dépôt distant qui ne répond pas, et le push est fait en une seule opération, étiquette retirée s'il échoue.
+- **Test de la remise à zéro** : il ne prouvait plus rien, la partie étant déjà à zéro. Il entame maintenant une partie avant de la remettre à zéro.
+- **Constat rejeté** : le lien piégé vers `/etc/shadow` ne prouvait rien de plus que les autres. Il pointe désormais vers un dossier de root, et l'empreinte de l'état de root couvre aussi le fichier du coffre.
+
+Les relectures successives ont rendu 28, 37, 21 puis 15 constats, de moins en moins graves : la dernière ne touche plus le parcours du stagiaire.
+
 ### Publication par étiquette
 
 `tools/publier.sh` prépare, vérifie et pousse une version étiquetée : la référence que `bootstrap.sh` clone par défaut et celle des commandes de la documentation sont réécrites ensemble, T10 refuse qu'elles diffèrent, et la publication est refusée si le rapport de tests versionné ne décrit pas exactement l'arbre à publier. La récupération par étiquette annotée a été essayée sur un dépôt local. Tant que l'étiquette n'est pas posée, tout pointe sur `main`.

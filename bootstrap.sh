@@ -81,7 +81,8 @@ Usage : sudo bash bootstrap.sh [--prenom PRENOM] [--mot-de-passe MOT] [--proxy U
   --aide                affiche cette aide
 
 Variables d'environnement : DECOUVERTE_REPO_URL et DECOUVERTE_REF choisissent
-le dépôt et la référence git (par défaut : le dépôt public, branche main).
+le dépôt et la référence git (par défaut : le dépôt public, à la version de ce
+script).
 EOF
 }
 
@@ -339,7 +340,7 @@ prealable_clavier() {
         prealable_ok "Clavier : $disposition"
     else
         prealable_avertissement "Clavier : disposition '${disposition:-inconnue}' au lieu de 'fr' (AZERTY)" \
-            "Le bootstrap continue. À la fin, corrige avec : sudo decouverte-admin clavier"
+            "Le bootstrap continue. À la fin, corrige avec : sudo decouverte-admin clavier   (te fera aussi choisir de nouveau ton mot de passe)"
     fi
 }
 

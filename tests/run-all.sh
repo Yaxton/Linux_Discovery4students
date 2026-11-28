@@ -63,6 +63,16 @@ for test_demande in $TESTS; do
     fi
 done
 
+if [[ $PUBLIER == oui ]]; then
+    # Un rapport publié vient d'un cycle complet, et son nom est contrôlé avant
+    # de commencer, pas au bout de dix minutes.
+    if [[ $TESTS != "$TESTS_CONNUS" ]]; then
+        echo "--publier demande un cycle complet : ne pas limiter TESTS." >&2
+        exit 2
+    fi
+    "$RACINE/tools/lab-reset.sh" rapport >/dev/null
+fi
+
 remise_a_zero() {
     titre "Remise à zéro de la cible"
     "$RACINE/tools/lab-reset.sh" reset
@@ -86,7 +96,7 @@ ecrire_rapport() {
         echo "| SHA256 de l'ISO | \`${ISO_SHA256:-inconnue}\` |"
         echo "| \`media-info\` de la cible | $MEDIA_INFO |"
         echo "| Base de test | $("$RACINE/tools/lab-reset.sh" base) |"
-        echo "| Commit | \`$(git -C "$RACINE" rev-parse --short HEAD)\` (arbre de travail identique au commit : $ARBRE_PROPRE) |"
+        echo "| Commit | \`$(git -C "$RACINE" rev-parse --short "${COMMIT_FIGE:-HEAD}")\` (arbre de travail identique au commit : $ARBRE_PROPRE) |"
         echo "| Tests demandés | $TESTS |"
         echo "| Durée du bootstrap (T1) | ${DUREE_T1} s |"
         echo "| Durée du second passage (T2) | ${DUREE_T2} s |"

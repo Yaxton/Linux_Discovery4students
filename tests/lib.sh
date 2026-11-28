@@ -17,6 +17,7 @@ URL_DEPOT="git://127.0.0.1:$PORT_GIT/$(basename "$RACINE")"
 SORTIES="${SORTIES:-$RACINE/dist/rapports/$(date +%Y%m%d-%H%M%S)}"
 RESULTATS="$SORTIES/resultats.tsv"
 SERVEUR_DIR=""
+COMMIT_FIGE=""
 PID_HTTP=""
 PID_GIT=""
 DUREE=0
@@ -71,9 +72,13 @@ figer_arbre() {
         echo "KO  Impossible de figer l'arbre de travail : rien ne peut être servi à la cible." >&2
         return 1
     fi
-    COMMIT_TEST=$(git -C "$RACINE" commit-tree "$arbre" -p HEAD -m "Instantané de test")
+    # Le commit auquel l'arbre figé est comparé : c'est lui que le rapport citera,
+    # même si un autre commit est fait pendant le cycle.
+    COMMIT_FIGE=$(git -C "$RACINE" rev-parse HEAD)
+    COMMIT_TEST=$(git -C "$RACINE" commit-tree "$arbre" -p "$COMMIT_FIGE" -m "Instantané de test")
     git -C "$RACINE" update-ref "$REF_TEST" "$COMMIT_TEST"
-    if [[ $arbre == "$(git -C "$RACINE" rev-parse 'HEAD^{tree}')" ]]; then
+    # Les rapports publiés ne comptent pas : ce sont les cycles qui les écrivent.
+    if git -C "$RACINE" diff --quiet "$COMMIT_FIGE" "$arbre" -- . ':(exclude)docs/rapport-tests*.md'; then
         ARBRE_PROPRE=oui
     else
         ARBRE_PROPRE=non

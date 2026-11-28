@@ -88,9 +88,9 @@ Sans accès à un serveur de temps, règle l'heure à la main : `sudo date -s '2
 
 **Symptôme** : les lettres A et Q sont inversées, ou le bootstrap affiche « Clavier : disposition 'us' au lieu de 'fr' (AZERTY) ».
 
-**Attention à ton mot de passe.** Tu l'as choisi pendant l'installation, avec ce clavier en QWERTY. Une fois le clavier corrigé, les mêmes touches ne donneront plus les mêmes caractères (chiffres, ponctuation, lettres A, Q, Z, W et M) : `sudo` et l'écran de connexion le refuseraient. Il faut donc le choisir de nouveau, dans cet ordre.
+**Attention à ton mot de passe.** Tu l'as choisi pendant l'installation, avec ce clavier en QWERTY. Une fois le clavier corrigé, les mêmes touches ne donneront plus les mêmes caractères (chiffres, ponctuation, lettres A, Q, Z, W et M) : `sudo` et l'écran de connexion le refuseraient. Il faut donc le choisir de nouveau.
 
-**Tout de suite, dans ton terminal**, trois commandes :
+**Avant le bootstrap, dans ton terminal**, trois commandes, dans cet ordre :
 
 ```sh
 sudo true
@@ -100,17 +100,21 @@ sudo passwd TON_COMPTE
 
 - `sudo true` demande ton mot de passe : tape-le comme à l'ouverture de session. `sudo` ne le redemandera plus pendant un quart d'heure.
 - `setxkbmap fr` règle le clavier du terminal ouvert. Tant que le clavier est en QWERTY, elle se tape avec ces touches d'un clavier AZERTY : `setxkb,qp fr`.
-- `sudo passwd TON_COMPTE` te fait choisir de nouveau ton mot de passe, cette fois avec le bon clavier.
+- `sudo passwd TON_COMPTE` te fait choisir un nouveau mot de passe. Prends-en un provisoire, en lettres minuscules, sans a, q, z, w ni m : par exemple `bonjourlinux`. Il se tape de la même façon avec les deux claviers. Il marche donc aussi sur l'écran de connexion, qui reste en QWERTY jusqu'à la commande ci-dessous, même après un redémarrage.
 
 Lance ensuite la commande de bootstrap.
 
-**Pour de bon, pour toutes les sessions** (dont celle du stagiaire), une fois le bootstrap passé :
+**Après le bootstrap, pour toutes les sessions** (écran de connexion et session du stagiaire compris) :
 
 ```sh
 sudo decouverte-admin clavier
 ```
 
-L'effet est immédiat, sans redémarrer. `sudo localectl set-x11-keymap fr` ne marche pas sur ce système : il n'agit pas sur l'écran.
+L'effet est immédiat, sans redémarrer. La commande te fait ensuite choisir de nouveau ton mot de passe : redonne le même, ou celui que tu veux, le clavier est maintenant le bon partout. Ne laisse pas la main au stagiaire avant cette commande : sa session serait en QWERTY.
+
+Si tu as lancé le bootstrap sans passer par les trois commandes du début, tape quand même `sudo decouverte-admin clavier` à la fin, et choisis bien ton nouveau mot de passe quand elle le demande : sans cela, l'ancien ne se taperait plus.
+
+`sudo localectl set-x11-keymap fr` ne marche pas sur ce système : il n'agit pas sur l'écran.
 
 ## 7. Système non prévu
 
@@ -142,7 +146,7 @@ sudo tail -n 60 /var/log/decouverte-bootstrap.log
 
 ## 10. Pendant la journée
 
-Les commandes qui commencent par `sudo` se tapent sous ton compte. Depuis le terminal du stagiaire, sans fermer sa session : `su - TON_COMPTE`, la commande, puis `exit`.
+Les commandes qui commencent par `sudo` se tapent sous ton compte. Depuis le terminal du stagiaire, sans fermer sa session : `su - TON_COMPTE`, la commande, puis `exit`. Si ce terminal est dans GameShell (invite `[mission N] $`), ouvre-en un autre avec Ctrl+Alt+T : dans le jeu, `su` et `sudo` répondent « command not found », et `exit` fermerait sa partie.
 
 | Problème | Commande |
 |---|---|

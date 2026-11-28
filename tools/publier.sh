@@ -10,8 +10,8 @@
 # publiée ne se modifie plus (règle du dépôt) : une correction passe par la
 # suivante (v2), et la commande à taper change avec elle.
 #
-# Ordre à suivre : preparer, commit, cycle de test complet avec --publier,
-# commit du rapport, verifier, puis pousser.
+# Ordre à suivre : preparer, commit, un cycle complet avec --publier sur chaque
+# base de test, commit des rapports, verifier, puis pousser.
 set -Eeuo pipefail
 
 RACINE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -33,8 +33,24 @@ reference_actuelle() {
     sed -n 's|^ *DEPOT_REF="\${DECOUVERTE_REF:-\(.*\)}"$|\1|p' "$RACINE/bootstrap.sh"
 }
 
+# S'arrête si l'étiquette est déjà publiée, ou si le dépôt distant ne répond
+# pas : dans le doute, on ne publie pas.
+exiger_etiquette_non_publiee() {
+    local etiquette="$1" code=0
+    git -C "$RACINE" ls-remote --exit-code --tags "$DISTANT" "refs/tags/$etiquette" >/dev/null 2>&1 || code=$?
+    case "$code" in
+        0) echec "L'étiquette $etiquette est déjà publiée : elle ne se modifie plus, passe à la suivante." ;;
+        2) ;;
+        *) echec "Le dépôt distant « $DISTANT » ne répond pas (code $code) : impossible de savoir si $etiquette est déjà publiée." ;;
+    esac
+}
+
 preparer() {
     local etiquette="$1" ancienne
+    if git -C "$RACINE" rev-parse -q --verify "refs/tags/$etiquette" >/dev/null; then
+        echec "L'étiquette $etiquette existe déjà dans ce dépôt : passe à la suivante."
+    fi
+    exiger_etiquette_non_publiee "$etiquette"
     ancienne=$(reference_actuelle)
     [[ -n $ancienne ]] || echec "Référence par défaut introuvable dans bootstrap.sh."
     if [[ $ancienne == "$etiquette" ]]; then
@@ -46,11 +62,11 @@ preparer() {
         -e "s|\(raw\.githubusercontent\.com/[^/ ]*/[^/ ]*/\)$ancienne/bootstrap\.sh|\1$etiquette/bootstrap.sh|g" \
         "${FICHIERS[@]}")
     echo "OK  Référence passée de $ancienne à $etiquette dans : ${FICHIERS[*]}"
-    echo "    Suite : commit, tests/run-all.sh --publier, commit du rapport, puis tools/publier.sh verifier $etiquette"
+    echo "    Suite : commit, tests/run-all.sh --publier sur chaque base, commit des rapports, puis tools/publier.sh verifier $etiquette"
 }
 
 verifier() {
-    local etiquette="$1" commit_teste autres
+    local etiquette="$1" rapport commit_teste autres tests_complets
     cd "$RACINE"
     [[ -z $(git status --porcelain) ]] || echec "L'arbre de travail a des modifications non commitées."
     [[ $(reference_actuelle) == "$etiquette" ]] || echec "bootstrap.sh ne clone pas $etiquette par défaut : lance d'abord « preparer $etiquette »."
@@ -59,33 +75,46 @@ verifier() {
     fi
     echo "OK  bootstrap.sh et la documentation pointent sur $etiquette."
 
-    # Le rapport publié doit décrire cet arbre : même commit, aux rapports près.
-    grep -q '^| Résultat | [0-9]* OK, 0 KO |$' docs/rapport-tests.md || echec "docs/rapport-tests.md n'est pas un rapport sans KO."
-    grep -q 'arbre de travail identique au commit : oui' docs/rapport-tests.md || echec "Le rapport publié vient d'un arbre non commité."
-    # shellcheck disable=SC2016
-    commit_teste=$(sed -n 's/^| Commit | `\([0-9a-f]*\)`.*/\1/p' docs/rapport-tests.md)
-    git cat-file -e "$commit_teste^{commit}" 2>/dev/null || echec "Commit du rapport introuvable : $commit_teste"
-    autres=$(git diff --name-only "$commit_teste" HEAD | grep -v '^docs/rapport-tests' || true)
-    [[ -z $autres ]] || echec "Des fichiers ont changé depuis le commit testé ($commit_teste) : $(echo "$autres" | tr '\n' ' ')"
-    echo "OK  Le rapport de tests publié (commit $commit_teste, 0 KO) décrit l'arbre à publier."
+    # Chaque rapport publié doit décrire cet arbre : cycle complet, sans KO, sur
+    # ce commit aux rapports près.
+    tests_complets=$(sed -n 's/^TESTS_CONNUS="\(.*\)"$/\1/p' tests/run-all.sh)
+    [[ -n $tests_complets ]] || echec "Liste des tests introuvable dans tests/run-all.sh."
+    [[ -f docs/rapport-tests.md ]] || echec "docs/rapport-tests.md manque."
+    for rapport in docs/rapport-tests*.md; do
+        grep -q '^| Résultat | [0-9]* OK, 0 KO |$' "$rapport" || echec "$rapport n'est pas un rapport sans KO."
+        grep -qxF "| Tests demandés | $tests_complets |" "$rapport" || echec "$rapport ne vient pas d'un cycle complet."
+        grep -q 'arbre de travail identique au commit : oui' "$rapport" || echec "$rapport vient d'un arbre non commité."
+        # shellcheck disable=SC2016
+        commit_teste=$(sed -n 's/^| Commit | `\([0-9a-f]*\)`.*/\1/p' "$rapport")
+        git cat-file -e "$commit_teste^{commit}" 2>/dev/null || echec "$rapport : commit introuvable ($commit_teste)."
+        autres=$(git diff --name-only "$commit_teste" HEAD | grep -v '^docs/rapport-tests' || true)
+        [[ -z $autres ]] || echec "$rapport : des fichiers ont changé depuis le commit testé ($commit_teste) : $(echo "$autres" | tr '\n' ' ')"
+        echo "OK  $rapport : cycle complet sans KO sur le commit $commit_teste, qui est l'arbre à publier."
+    done
 
     if git rev-parse -q --verify "refs/tags/$etiquette" >/dev/null; then
-        [[ $(git rev-parse "$etiquette^{commit}") == "$(git rev-parse HEAD)" ]] || echec "L'étiquette $etiquette existe déjà ici, sur un autre commit."
+        [[ $(git rev-parse "$etiquette^{commit}") == "$(git rev-parse HEAD)" ]] \
+            || echec "L'étiquette $etiquette existe déjà ici, sur un autre commit. Si elle n'a jamais été publiée : git tag -d $etiquette"
     fi
-    if git ls-remote --exit-code --tags "$DISTANT" "refs/tags/$etiquette" >/dev/null 2>&1; then
-        echec "L'étiquette $etiquette est déjà publiée : elle ne se modifie plus, passe à la suivante."
-    fi
+    exiger_etiquette_non_publiee "$etiquette"
     echo "OK  L'étiquette $etiquette n'est pas encore publiée."
 }
 
 pousser() {
-    local etiquette="$1"
+    local etiquette="$1" posee_ici=non
     verifier "$etiquette"
     cd "$RACINE"
     if ! git rev-parse -q --verify "refs/tags/$etiquette" >/dev/null; then
         git tag -a "$etiquette" -m "Version $etiquette : testée, voir docs/rapport-tests.md"
+        posee_ici=oui
     fi
-    git push "$DISTANT" HEAD:refs/heads/main "refs/tags/$etiquette"
+    # Tout ou rien : la branche et l'étiquette partent ensemble.
+    if ! git push --atomic "$DISTANT" HEAD:refs/heads/main "refs/tags/$etiquette"; then
+        if [[ $posee_ici == oui ]]; then
+            git tag -d "$etiquette" >/dev/null
+        fi
+        echec "Rien n'a été publié : le dépôt distant a refusé. L'étiquette posée ici a été retirée."
+    fi
     echo "OK  Branche main et étiquette $etiquette publiées."
     echo "    Dernier contrôle : sur une VM propre, taper la commande du README telle quelle."
 }
