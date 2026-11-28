@@ -1,0 +1,5 @@
+Le dossier missions/02-labyrinthe contient 200 dossiers, rangés les uns dans les autres.
+Un seul d'entre eux contient le fichier tresor.txt, avec le code.
+Nouvelle commande :   find DOSSIER -name NOM   cherche un fichier par son nom dans tout un dossier.
+Tu peux aussi te promener : cd NOM pour entrer dans un dossier, cd .. pour remonter d'un cran.
+Quand tu connais le chemin du fichier, lis-le avec cat.

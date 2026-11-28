@@ -1,0 +1,5 @@
+Un serveur note tout ce qu'il fait dans un fichier appelé journal (« log » en anglais).
+Celui de cette machine fait 6000 lignes : /var/log/decouverte/serveur.log
+Une seule ligne contient le mot ALERTE. Le code est dedans.
+Nouvelle commande :   grep MOT FICHIER   affiche seulement les lignes qui contiennent MOT.
+Attention : grep fait la différence entre majuscules et minuscules.

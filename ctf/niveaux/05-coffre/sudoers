@@ -1,0 +1,2 @@
+# Niveau 5, Coffre : lecture du fichier du coffre, et de lui seul.
+@COMPTE@ ALL=(root) NOPASSWD: /usr/bin/cat /srv/coffre/code-secret.txt

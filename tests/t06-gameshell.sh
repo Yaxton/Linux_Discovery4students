@@ -13,9 +13,11 @@ deposer_pilote() {
     cible "chmod -R a+rX $DOSSIER_TESTS"
 }
 
-# jouer_scenario <scénario> <nom de sortie> : lance « gameshell » en tant que stagiaire.
+# jouer_scenario <scénario> <nom de sortie> [lignes] [colonnes] : lance « gameshell »
+# dans une session du stagiaire. Par défaut le terminal est très haut : GameShell
+# affiche alors ses énoncés d'un seul tenant, sans s'arrêter page par page.
 jouer_scenario() {
-    cible "sudo -i -u stagiaire python3 $DOSSIER_TESTS/pilote-pty.py /home/stagiaire $DOSSIER_TESTS/$1.scenario -- gameshell" \
+    en_stagiaire "PILOTE_LIGNES=${3:-200} PILOTE_COLONNES=${4:-160} python3 $DOSSIER_TESTS/pilote-pty.py /home/stagiaire $DOSSIER_TESTS/$1.scenario -- gameshell" \
         >"$SORTIES/$2.txt" 2>&1
 }
 
@@ -57,6 +59,16 @@ t6_gameshell() {
         resultat T6 KO "reprise de la sauvegarde (voir T6-reprise.txt)"
     fi
     attendu T6 T6-reprise "Allez dans la cave" "la mission 2 s'affiche après reprise"
+
+    # Dans la fenêtre par défaut du terminal (24 lignes de 80 colonnes), l'énoncé
+    # est plus long que l'écran : GameShell l'affiche page par page.
+    code=0
+    jouer_scenario fenetre-par-defaut T6-fenetre-par-defaut 24 80 || code=$?
+    if ((code == 0)) && grep -qF "barre d'espace" "$SORTIES/T6-fenetre-par-defaut.txt"; then
+        resultat T6 OK "dans une fenêtre de 24 lignes, l'énoncé s'affiche page par page et la touche q rend la main"
+    else
+        resultat T6 KO "dans une fenêtre de 24 lignes (voir T6-fenetre-par-defaut.txt)"
+    fi
 
     # Coupure brutale, puis relance : pas de question, pas de dossier qui s'accumule.
     jouer_scenario coupure T6-coupure || true

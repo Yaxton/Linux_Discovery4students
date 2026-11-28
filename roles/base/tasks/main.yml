@@ -47,28 +47,6 @@
     update_cache: false
     lock_timeout: 300
 
-- name: Installer les paquets optionnels
-  block:
-    - name: Installer les paquets optionnels en une seule fois
-      ansible.builtin.apt:
-        name: "{{ decouverte_paquets_optionnels + decouverte_paquets_optionnels_en_plus }}"
-        state: present
-        update_cache: false
-        lock_timeout: 300
-  rescue:
-    - name: Installer les paquets optionnels un par un
-      ansible.builtin.apt:
-        name: "{{ item }}"
-        state: present
-        update_cache: false
-        lock_timeout: 300
-      loop: "{{ decouverte_paquets_optionnels + decouverte_paquets_optionnels_en_plus }}"
-      failed_when: false
-
-- name: Relever les paquets installés
-  ansible.builtin.package_facts:
-    manager: apt
-
 - name: Créer les répertoires de la journée découverte
   ansible.builtin.file:
     path: "{{ item.chemin }}"
@@ -83,18 +61,6 @@
     - { chemin: "{{ decouverte_lib }}", mode: "0755" }
     - { chemin: "{{ decouverte_lib }}/verifs.d", mode: "0755" }
     - { chemin: "{{ decouverte_partage }}", mode: "0755" }
-
-- name: Noter les paquets optionnels absents
-  ansible.builtin.copy:
-    dest: "{{ decouverte_etat }}/paquets-optionnels-absents"
-    content: "{{ base_absents | join('\n') }}{{ '\n' if base_absents else '' }}"
-    owner: root
-    group: root
-    mode: "0644"
-  vars:
-    base_absents: >-
-      {{ (decouverte_paquets_optionnels + decouverte_paquets_optionnels_en_plus)
-         | difference(ansible_facts.packages.keys() | list) }}
 
 - name: Écrire la liste des paquets requis pour la vérification
   ansible.builtin.copy:

@@ -1,0 +1,60 @@
+---
+- name: Installer le mémo des commandes
+  ansible.builtin.copy:
+    src: memo-commandes.txt
+    dest: "{{ decouverte_partage }}/memo-commandes.txt"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Installer la commande aide
+  ansible.builtin.copy:
+    src: aide
+    dest: /usr/local/bin/aide
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Écrire le message d'accueil des terminaux
+  ansible.builtin.template:
+    src: accueil.sh.j2
+    dest: "{{ decouverte_config }}/accueil.sh"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Déposer le mémo chez le stagiaire
+  ansible.builtin.copy:
+    src: memo-commandes.txt
+    dest: "/home/{{ decouverte_compte }}/memo-commandes.txt"
+    owner: "{{ decouverte_compte }}"
+    group: "{{ decouverte_compte }}"
+    mode: "0644"
+
+- name: Déposer le fichier LISEZ-MOI chez le stagiaire
+  ansible.builtin.template:
+    src: LISEZ-MOI.txt.j2
+    dest: "/home/{{ decouverte_compte }}/LISEZ-MOI.txt"
+    owner: "{{ decouverte_compte }}"
+    group: "{{ decouverte_compte }}"
+    mode: "0644"
+
+- name: Afficher l'accueil à l'ouverture d'un terminal
+  ansible.builtin.blockinfile:
+    path: "/home/{{ decouverte_compte }}/.bashrc"
+    marker: "# {mark} journée découverte (accueil du terminal)"
+    block: |
+      if [ -r {{ decouverte_config }}/accueil.sh ]; then
+          . {{ decouverte_config }}/accueil.sh
+      fi
+    owner: "{{ decouverte_compte }}"
+    group: "{{ decouverte_compte }}"
+    mode: "0644"
+
+- name: Installer les contrôles du mémo
+  ansible.builtin.copy:
+    src: verif-memo.sh
+    dest: "{{ decouverte_lib }}/verifs.d/50-memo.sh"
+    owner: root
+    group: root
+    mode: "0644"

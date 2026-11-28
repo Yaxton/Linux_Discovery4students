@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mémo des commandes Linux</title>
+<style>
+@page { size: A4; margin: 10mm; }
+body { font-family: sans-serif; font-size: 8.6pt; margin: 0; color: #111; }
+h1 { font-size: 15pt; margin: 0 0 3mm 0; }
+main { column-count: 2; column-gap: 7mm; }
+section { break-inside: avoid; margin-bottom: 2.5mm; }
+h2 { font-size: 10pt; margin: 0 0 1mm 0; border-bottom: 1px solid #333; }
+table { border-collapse: collapse; width: 100%; }
+td { padding: 0.5mm 1mm 0.5mm 0; vertical-align: top; }
+td.c { font-family: monospace; font-weight: bold; white-space: nowrap; width: 1%; padding-right: 3mm; }
+</style>
+</head>
+<body>
+<h1>Mémo des commandes Linux</h1>
+<main>
+<section>
+<h2>Se déplacer</h2>
+<table>
+<tr><td class="c">pwd</td><td>affiche le dossier où tu te trouves</td></tr>
+<tr><td class="c">ls</td><td>liste les fichiers du dossier</td></tr>
+<tr><td class="c">ls -l</td><td>liste avec les détails (propriétaire, droits, taille)</td></tr>
+<tr><td class="c">ls -a</td><td>liste aussi les fichiers cachés</td></tr>
+<tr><td class="c">cd DOSSIER</td><td>entre dans un dossier</td></tr>
+<tr><td class="c">cd ..</td><td>remonte d&#x27;un cran</td></tr>
+<tr><td class="c">cd</td><td>revient chez toi, dans ton dossier personnel</td></tr>
+</table>
+</section>
+<section>
+<h2>Lire et manipuler des fichiers</h2>
+<table>
+<tr><td class="c">cat FICHIER</td><td>affiche le contenu d&#x27;un fichier</td></tr>
+<tr><td class="c">less FICHIER</td><td>affiche un long fichier page par page (q : quitter)</td></tr>
+<tr><td class="c">head FICHIER</td><td>affiche le début d&#x27;un fichier (tail : la fin)</td></tr>
+<tr><td class="c">nano FICHIER</td><td>modifie un fichier (Ctrl+O enregistre, Ctrl+X quitte)</td></tr>
+<tr><td class="c">mkdir NOM</td><td>crée un dossier</td></tr>
+<tr><td class="c">cp ORIGINAL COPIE</td><td>copie un fichier</td></tr>
+<tr><td class="c">mv ANCIEN NOUVEAU</td><td>déplace ou renomme un fichier</td></tr>
+<tr><td class="c">rm FICHIER</td><td>supprime un fichier, sans corbeille : attention !</td></tr>
+</table>
+</section>
+<section>
+<h2>Chercher</h2>
+<table>
+<tr><td class="c">find DOSSIER -name NOM</td><td>cherche un fichier par son nom</td></tr>
+<tr><td class="c">grep MOT FICHIER</td><td>affiche les lignes du fichier qui contiennent MOT</td></tr>
+<tr><td class="c">COMMANDE | grep MOT</td><td>garde seulement les lignes qui contiennent MOT</td></tr>
+<tr><td class="c">COMMANDE | wc -l</td><td>compte les lignes affichées par la commande</td></tr>
+</table>
+</section>
+<section>
+<h2>Obtenir de l&#x27;aide</h2>
+<table>
+<tr><td class="c">aide</td><td>affiche ce mémo</td></tr>
+<tr><td class="c">man COMMANDE</td><td>ouvre le manuel d&#x27;une commande (q pour quitter)</td></tr>
+<tr><td class="c">COMMANDE --help</td><td>affiche une aide courte</td></tr>
+</table>
+</section>
+<section>
+<h2>Raccourcis du terminal</h2>
+<table>
+<tr><td class="c">Tab</td><td>complète ce que tu es en train de taper</td></tr>
+<tr><td class="c">Flèche haut</td><td>rappelle la commande précédente</td></tr>
+<tr><td class="c">Ctrl+C</td><td>arrête la commande en cours</td></tr>
+<tr><td class="c">Ctrl+L</td><td>efface l&#x27;écran</td></tr>
+<tr><td class="c">Ctrl+Maj+C</td><td>copie le texte sélectionné dans le terminal</td></tr>
+<tr><td class="c">Ctrl+Maj+V</td><td>colle dans le terminal</td></tr>
+</table>
+</section>
+<section>
+<h2>Touches utiles du clavier AZERTY</h2>
+<table>
+<tr><td class="c">| (tube)</td><td>AltGr + 6</td></tr>
+<tr><td class="c">~ (tilde)</td><td>AltGr + 2</td></tr>
+<tr><td class="c">\ (barre inversée)</td><td>AltGr + 8</td></tr>
+<tr><td class="c">/ (barre)</td><td>Maj + la touche deux-points</td></tr>
+<tr><td class="c">- (tiret)</td><td>touche 6, sans Maj</td></tr>
+<tr><td class="c">_ (tiret bas)</td><td>touche 8, sans Maj</td></tr>
+<tr><td class="c">&gt; (supérieur)</td><td>Maj + la touche &lt; (à gauche du W)</td></tr>
+<tr><td class="c">* (étoile)</td><td>la touche à droite du ù</td></tr>
+<tr><td class="c">$ (dollar)</td><td>la touche à droite du ^</td></tr>
+</table>
+</section>
+<section>
+<h2>La chasse aux codes</h2>
+<table>
+<tr><td class="c">gameshell</td><td>lance le jeu du matin (gsh exit pour le quitter)</td></tr>
+<tr><td class="c">mission</td><td>affiche ta mission en cours</td></tr>
+<tr><td class="c">indice</td><td>donne un coup de pouce (trois par mission)</td></tr>
+<tr><td class="c">valider CODE</td><td>vérifie le code que tu as trouvé</td></tr>
+<tr><td class="c">progression</td><td>montre où tu en es</td></tr>
+</table>
+</section>
+</main>
+</body>
+</html>

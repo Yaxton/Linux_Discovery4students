@@ -39,6 +39,14 @@ cible_script() {
     ssh -o BatchMode=yes "$CIBLE" 'bash -s'
 }
 
+# Commande lancée sur la cible dans une session du stagiaire. « su - » donne
+# le même environnement qu'une vraie ouverture de session (PATH et langue de
+# /etc/environment), ce que « sudo -i » ne fait pas.
+# Usage : en_stagiaire 'commande'   (sans apostrophe dans la commande)
+en_stagiaire() {
+    cible "sudo su - stagiaire -c '$1'"
+}
+
 # Commande sur la cible avec le tunnel vers le dépôt local.
 cible_tunnel() {
     ssh -o BatchMode=yes -o ExitOnForwardFailure=yes \
@@ -130,9 +138,14 @@ retablir_internet() {
 
 # --- Rapport ------------------------------------------------------------------
 
-# Retire des sorties ce qui décrit le lab (adresses privées).
+# Retire des sorties ce qui décrit le lab : adresses privées, nom de la cible.
+NOM_CIBLE=""
 assainir() {
+    if [[ -z $NOM_CIBLE ]]; then
+        NOM_CIBLE=$(cible hostname 2>/dev/null || echo cible-inconnue)
+    fi
     sed -E \
+        -e "s/@$NOM_CIBLE\b/@cible/g" \
         -e 's/\b192\.168\.[0-9]{1,3}\.[0-9]{1,3}\b/<adresse du lab>/g' \
         -e 's/\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b/<adresse du lab>/g'
 }

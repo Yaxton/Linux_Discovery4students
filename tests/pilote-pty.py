@@ -7,10 +7,11 @@ SCENARIO est un fichier texte, une étape par ligne :
     attendre SECONDES          lit la sortie pendant ce temps
     jusqu'a SECONDES MOTIF     lit jusqu'à voir MOTIF (expression régulière), SECONDES au plus
     taper TEXTE                envoie TEXTE suivi de Entrée
-    touche NOM                 envoie une touche : entree, ctrl-c, ctrl-d
+    touche NOM                 envoie une touche : entree, espace, q, ctrl-c, ctrl-d
 Tout ce que le programme affiche est recopié sur la sortie standard, sans les
 séquences de couleur. Le code de retour est 0 si chaque « jusqu'a » a vu son
-motif, 1 sinon.
+motif, 1 sinon. Les variables PILOTE_LIGNES et PILOTE_COLONNES règlent la taille
+du terminal (50 lignes de 160 colonnes par défaut).
 """
 import fcntl
 import os
@@ -23,7 +24,7 @@ import termios
 import time
 
 SEQUENCES = re.compile(rb"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[()][A-Za-z0-9]|\x1b[=>]|\r")
-TOUCHES = {"entree": b"\n", "ctrl-c": b"\x03", "ctrl-d": b"\x04"}
+TOUCHES = {"entree": b"\n", "espace": b" ", "q": b"q", "ctrl-c": b"\x03", "ctrl-d": b"\x04"}
 
 
 def lire(descripteur, duree, motif=None):
@@ -60,7 +61,9 @@ def principal():
         os.chdir(dossier)
         os.environ["TERM"] = "xterm"
         os.execvp(commande[0], commande)
-    fcntl.ioctl(descripteur, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 160, 0, 0))
+    lignes = int(os.environ.get("PILOTE_LIGNES", "50"))
+    colonnes = int(os.environ.get("PILOTE_COLONNES", "160"))
+    fcntl.ioctl(descripteur, termios.TIOCSWINSZ, struct.pack("HHHH", lignes, colonnes, 0, 0))
 
     echecs = 0
     for etape in etapes:

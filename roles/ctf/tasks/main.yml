@@ -1,0 +1,51 @@
+---
+- name: Installer le moteur et les commandes du CTF
+  ansible.builtin.copy:
+    src: "{{ item.fichier }}"
+    dest: "{{ item.destination }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { fichier: ctf-commun.sh, destination: "{{ decouverte_lib }}/ctf-commun.sh", mode: "0644" }
+    - { fichier: decouverte-ctf, destination: /usr/local/sbin/decouverte-ctf, mode: "0750" }
+    - { fichier: mission, destination: /usr/local/bin/mission, mode: "0755" }
+    - { fichier: indice, destination: /usr/local/bin/indice, mode: "0755" }
+    - { fichier: valider, destination: /usr/local/bin/valider, mode: "0755" }
+    - { fichier: progression, destination: /usr/local/bin/progression, mode: "0755" }
+  loop_control:
+    label: "{{ item.destination }}"
+
+# Une règle par commande exacte dont une mission a besoin, et rien d'autre.
+# Chaque niveau qui en a besoin apporte son fichier « sudoers ».
+- name: Relever les règles sudo des niveaux
+  ansible.builtin.find:
+    paths: "{{ playbook_dir }}/ctf/niveaux"
+    patterns: sudoers
+    recurse: true
+  register: ctf_regles_sudo
+
+- name: Installer les règles sudo des missions
+  ansible.builtin.template:
+    src: sudoers-decouverte.j2
+    dest: /etc/sudoers.d/decouverte
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+# Les codes sont tirés et posés par ce script, chez root : ils ne passent
+# jamais par les arguments d'une tâche Ansible.
+- name: Tirer les codes et mettre en place les niveaux
+  ansible.builtin.command:
+    cmd: /usr/local/sbin/decouverte-ctf installer
+  register: ctf_installation
+  changed_when: "'MODIFIE' in ctf_installation.stdout"
+
+- name: Installer les contrôles du CTF
+  ansible.builtin.copy:
+    src: verif-ctf.sh
+    dest: "{{ decouverte_lib }}/verifs.d/40-ctf.sh"
+    owner: root
+    group: root
+    mode: "0644"

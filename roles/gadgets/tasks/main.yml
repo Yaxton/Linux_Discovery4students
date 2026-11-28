@@ -1,0 +1,36 @@
+---
+# Paquets optionnels : rien ici ne doit arrêter l'installation. Ce qui manque
+# est noté pour le bilan du bootstrap.
+- name: Installer les gadgets
+  block:
+    - name: Installer les gadgets en une seule fois
+      ansible.builtin.apt:
+        name: "{{ decouverte_paquets_optionnels + decouverte_paquets_optionnels_en_plus }}"
+        state: present
+        update_cache: false
+        lock_timeout: 300
+  rescue:
+    - name: Installer les gadgets un par un
+      ansible.builtin.apt:
+        name: "{{ item }}"
+        state: present
+        update_cache: false
+        lock_timeout: 300
+      loop: "{{ decouverte_paquets_optionnels + decouverte_paquets_optionnels_en_plus }}"
+      failed_when: false
+
+- name: Relever les paquets installés
+  ansible.builtin.package_facts:
+    manager: apt
+
+- name: Noter les paquets optionnels absents
+  ansible.builtin.copy:
+    dest: "{{ decouverte_etat }}/paquets-optionnels-absents"
+    content: "{{ gadgets_absents | join('\n') }}{{ '\n' if gadgets_absents else '' }}"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    gadgets_absents: >-
+      {{ (decouverte_paquets_optionnels + decouverte_paquets_optionnels_en_plus)
+         | difference(ansible_facts.packages.keys() | list) }}

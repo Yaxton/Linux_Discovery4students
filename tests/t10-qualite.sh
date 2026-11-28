@@ -19,6 +19,46 @@ scripts_shell() {
     done
 }
 
+# Forme des niveaux du CTF : énoncé court, trois indices, commande exacte dans le dernier.
+controler_niveaux() {
+    local dossier nb_ko=0 lignes sections commandes
+    echo "--- niveaux du CTF"
+    [[ $(sort -u "$RACINE/ctf/mots.txt" | wc -l) -ge 200 ]] || { echo "ctf/mots.txt : moins de 200 mots distincts"; nb_ko=1; }
+    if grep -qvE '^[a-z]{3,10}$' "$RACINE/ctf/mots.txt"; then
+        echo "ctf/mots.txt : mot hors format (minuscules sans accent, 3 à 10 lettres)"
+        nb_ko=1
+    fi
+    for dossier in "$RACINE"/ctf/niveaux/[0-9][0-9]-*/; do
+        lignes=$(grep -c . "$dossier/mission.txt")
+        sections=$(($(grep -cE '^---[[:space:]]*$' "$dossier/indices.txt") + 1))
+        commandes=$(awk 'BEGIN { n = 1 } /^---[[:space:]]*$/ { n++; next } n == 3 && /^    [^ ]/' "$dossier/indices.txt" | wc -l)
+        echo "$(basename "$dossier") : énoncé de $lignes lignes, $sections indices, $commandes commande(s) dans l'indice 3"
+        if ((lignes > 6 || sections != 3 || commandes < 1)) || [[ ! -s $dossier/niveau.conf || ! -s $dossier/secret.conf ]]; then
+            nb_ko=1
+        fi
+    done
+    ((nb_ko == 0))
+}
+
+# Règle du projet : ni tiret cadratin ni flèche Unicode dans les textes et la documentation.
+controler_typographie() {
+    local trouves
+    echo "--- typographie"
+    # Tiret cadratin, flèches simples puis doubles : écrits en octets, pour que
+    # ce fichier ne contienne pas lui-même les caractères interdits.
+    trouves=$(git -C "$RACINE" ls-files -co --exclude-standard | grep -vE '^(third_party/|SPEC\.md$|CLAUDE\.md$)' \
+        | (cd "$RACINE" && LC_ALL=C xargs -d '\n' grep -n -I -F \
+            -e "$(printf '\342\200\224')" \
+            -e "$(printf '\342\206\220')" -e "$(printf '\342\206\221')" -e "$(printf '\342\206\222')" \
+            -e "$(printf '\342\206\223')" -e "$(printf '\342\206\224')" \
+            -e "$(printf '\342\207\220')" -e "$(printf '\342\207\222')" -e "$(printf '\342\207\224')" 2>/dev/null) || true)
+    if [[ -n $trouves ]]; then
+        printf '%s\n' "$trouves"
+        return 1
+    fi
+    echo "rien à signaler"
+}
+
 t10_qualite() {
     local sortie="$SORTIES/T10.txt" fichiers=() fichier nb_ko=0 configuration
     titre "T10 : qualité (bash -n, shellcheck, ansible --syntax-check, ansible-lint)"
@@ -50,6 +90,24 @@ t10_qualite() {
         resultat T10 OK "python3 -m py_compile : scripts Python sans erreur de syntaxe"
     else
         resultat T10 KO "python3 -m py_compile : $nb_ko script(s) en erreur"
+    fi
+
+    if controler_niveaux >>"$sortie" 2>&1; then
+        resultat T10 OK "niveaux du CTF : énoncés de 6 lignes au plus, trois indices, une commande dans le troisième"
+    else
+        resultat T10 KO "niveaux du CTF : forme incorrecte (voir T10.txt)"
+    fi
+    echo "--- mémo" >>"$sortie"
+    if python3 "$RACINE/tools/build-memo.py" --verifier >>"$sortie" 2>&1 \
+        && ! grep -qE '^.{80,}' "$RACINE/roles/memo/files/memo-commandes.txt"; then
+        resultat T10 OK "mémo : les trois formes sont à jour avec leur source, lignes de 79 caractères au plus"
+    else
+        resultat T10 KO "mémo : fichiers générés pas à jour ou lignes trop longues (voir T10.txt)"
+    fi
+    if controler_typographie >>"$sortie" 2>&1; then
+        resultat T10 OK "typographie : ni tiret cadratin ni flèche Unicode dans les textes"
+    else
+        resultat T10 KO "typographie : tiret cadratin ou flèche Unicode trouvés (voir T10.txt)"
     fi
 
     echo "--- shellcheck $(shellcheck --version | sed -n 's/^version: //p')" >>"$sortie"

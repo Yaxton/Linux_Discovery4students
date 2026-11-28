@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# progression : affiche l'avancement dans les missions.
+set -uo pipefail
+# shellcheck source=roles/ctf/files/ctf-commun.sh
+. /usr/local/lib/decouverte/ctf-commun.sh
+
+if [[ ! -d $CTF_NIVEAUX ]]; then
+    echo "Le jeu n'est pas installé sur cette machine. Appelle ton tuteur." >&2
+    exit 3
+fi
+
+niveau=$(ctf_lire niveau)
+dernier=$(ctf_dernier)
+validees=$((niveau > 0 ? niveau - 1 : 0))
+if ((validees > dernier)); then
+    validees=$dernier
+fi
+
+barre=""
+for ((i = 1; i <= dernier; i++)); do
+    if ((i <= validees)); then
+        barre+="#"
+    else
+        barre+="-"
+    fi
+done
+printf '%sProgression%s : [%s%s%s] %d sur %d\n\n' "$GRAS" "$NORMAL" "$VERT" "$barre" "$NORMAL" "$validees" "$dernier"
+
+for ((i = 1; i <= dernier; i++)); do
+    if ((i < niveau)); then
+        printf '  [x] Mission %d : %s\n' "$i" "$(ctf_nom "$i")"
+    elif ((i == niveau)); then
+        printf '  [ ] Mission %d : %s   <- tu en es là\n' "$i" "$(ctf_nom "$i")"
+    else
+        printf '  [ ] Mission %d : %s\n' "$i" "$(ctf_nom "$i")"
+    fi
+done
+echo
+if ((niveau == 0)); then
+    echo "Commence par l'entraînement. Tape : mission"
+elif ((niveau > dernier)); then
+    echo "Toutes les missions sont validées. Appelle ton tuteur !"
+else
+    echo "Pour relire ta mission, tape : mission"
+fi

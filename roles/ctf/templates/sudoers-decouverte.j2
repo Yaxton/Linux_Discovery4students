@@ -1,0 +1,5 @@
+# Règles sudo de la journée découverte, écrites par le provisioning.
+# Uniquement les commandes exactes dont les missions ont besoin.
+{% for fragment in ctf_regles_sudo.files | map(attribute='path') | sort %}
+{{ lookup('ansible.builtin.file', fragment) | replace('@COMPTE@', decouverte_compte) }}
+{% endfor %}

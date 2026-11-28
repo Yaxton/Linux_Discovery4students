@@ -1,0 +1,6 @@
+Un code est caché dans le dossier missions/01-cachette, dans un fichier invisible.
+Sous Linux, un fichier dont le nom commence par un point est caché.
+Nouvelle commande :   ls -a   affiche tous les fichiers d'un dossier, même les cachés.
+Pour lire un fichier :   cat suivi du nom du fichier.
+Pour entrer dans le dossier :   cd missions/01-cachette
+Si tu te perds, tape cd tout seul : tu reviens chez toi.

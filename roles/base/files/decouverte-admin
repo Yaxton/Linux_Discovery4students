@@ -3,13 +3,12 @@
 set -Eeuo pipefail
 
 LIB=/usr/local/lib/decouverte
-# ETAT, PARTAGE et COMPTE servent aux fichiers de contrôle de verifs.d.
-# shellcheck disable=SC2034
 ETAT=/var/lib/decouverte
+# PARTAGE sert aux fichiers de contrôle de verifs.d.
 # shellcheck disable=SC2034
 PARTAGE=/usr/local/share/decouverte
-# shellcheck disable=SC2034
 COMPTE=stagiaire
+PRENOM=""
 if [[ -r /etc/decouverte/decouverte.conf ]]; then
     # shellcheck source=/dev/null
     . /etc/decouverte/decouverte.conf
@@ -19,7 +18,11 @@ usage() {
     cat <<'EOF'
 Usage : sudo decouverte-admin <commande>
 
-  verifier    contrôle que la machine est prête (une ligne OK ou KO par contrôle)
+  verifier     contrôle que la machine est prête (une ligne OK ou KO par contrôle)
+  etat         montre où en est le stagiaire (missions, indices, grade)
+  reset        remet le jeu à zéro : nouveaux codes, progression effacée
+  promouvoir   donne au stagiaire le grade d'administrateur (groupe sudo)
+  retrograder  lui retire ce grade
 EOF
 }
 
@@ -77,22 +80,80 @@ commande_verifier() {
     ((NB_KO == 0))
 }
 
+# --- Suivi du stagiaire -------------------------------------------------------
+
+commande_etat() {
+    local maison sauvegarde
+    echo "Stagiaire : ${PRENOM:-prénom non renseigné} (compte $COMPTE)"
+    if membre_du_groupe "$COMPTE" sudo; then
+        echo "Grade     : administrateur (promu, membre du groupe sudo)"
+    else
+        echo "Grade     : stagiaire (pas encore promu)"
+    fi
+    maison=$(getent passwd "$COMPTE" | cut -d: -f6)
+    sauvegarde="$maison/gameshell/gameshell-save.sh"
+    if [[ -f $sauvegarde ]]; then
+        echo "GameShell : partie enregistrée le $(date -r "$sauvegarde" '+%d/%m à %H:%M')"
+    else
+        echo "GameShell : pas encore de partie enregistrée"
+    fi
+    echo
+    if [[ -x /usr/local/bin/progression ]]; then
+        runuser -u "$COMPTE" -- /usr/local/bin/progression
+        echo "Indices déjà vus sur la mission en cours : $(cat "$ETAT/etat/indices" 2>/dev/null || echo 0) sur 3"
+        echo
+        echo "Dernières actions :"
+        tail -n 12 "$ETAT/etat/journal" 2>/dev/null | sed 's/^/  /'
+    fi
+}
+
+commande_reset() {
+    if [[ ! -x /usr/local/sbin/decouverte-ctf ]]; then
+        echo "KO  Le jeu n'est pas installé sur cette machine." >&2
+        return 1
+    fi
+    /usr/local/sbin/decouverte-ctf reinitialiser >/dev/null
+    echo "OK  Jeu remis à zéro : nouveaux codes, missions refaites, progression effacée."
+    echo "    Le stagiaire repart de l'entraînement en tapant : mission"
+}
+
+commande_promouvoir() {
+    gpasswd -a "$COMPTE" sudo >/dev/null
+    : >"$ETAT/promu"
+    chmod 0644 "$ETAT/promu"
+    echo "OK  $COMPTE a maintenant le grade d'administrateur (groupe sudo)."
+    echo "    sudo lui demandera son propre mot de passe."
+}
+
+commande_retrograder() {
+    if membre_du_groupe "$COMPTE" sudo; then
+        gpasswd -d "$COMPTE" sudo >/dev/null
+    fi
+    rm -f "$ETAT/promu"
+    echo "OK  $COMPTE n'a plus le grade d'administrateur."
+}
+
 principal() {
     if (($# == 0)); then
         usage
         exit 2
     fi
+    case "$1" in
+        -h | --aide | aide)
+            usage
+            exit 0
+            ;;
+    esac
     if ((EUID != 0)); then
         echo "Cette commande est réservée à l'encadrant : sudo decouverte-admin $*" >&2
         exit 2
     fi
     case "$1" in
-        verifier)
-            commande_verifier
-            ;;
-        -h | --aide | aide)
-            usage
-            ;;
+        verifier) commande_verifier ;;
+        etat) commande_etat ;;
+        reset) commande_reset ;;
+        promouvoir) commande_promouvoir ;;
+        retrograder) commande_retrograder ;;
         *)
             echo "Commande inconnue : $1" >&2
             usage >&2

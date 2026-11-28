@@ -1,0 +1,19 @@
+# Message d'accueil des terminaux du stagiaire. Fichier écrit par le provisioning,
+# lu par son .bashrc dans les terminaux interactifs.
+# Les commandes pour s'amuser (cowsay, sl...) sont dans /usr/games.
+case ":$PATH:" in
+    *:/usr/games:*) ;;
+    *) PATH="$PATH:/usr/games" ;;
+esac
+if [ -z "${DECOUVERTE_ACCUEIL_VU:-}" ]; then
+    export DECOUVERTE_ACCUEIL_VU=1
+    printf '\n  \033[1mBonjour{{ (" " ~ decouverte_prenom) if decouverte_prenom else "" }} ! Bienvenue dans le terminal de ta machine Linux.\033[0m\n\n'
+    cat <<'TEXTE'
+  Tab           complète ce que tu es en train de taper
+  Flèche haut   rappelle la commande précédente
+  Ctrl+C        arrête une commande qui ne répond plus
+  aide          affiche le mémo des commandes
+  gameshell     lance le jeu du matin        mission   lance la chasse aux codes
+
+TEXTE
+fi

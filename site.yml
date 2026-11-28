@@ -9,3 +9,6 @@
     - role: base
     - role: comptes
     - role: gameshell
+    - role: ctf
+    - role: gadgets
+    - role: memo

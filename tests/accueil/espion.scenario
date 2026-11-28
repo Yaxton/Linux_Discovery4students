@@ -1,0 +1,7 @@
+# Mission 7 dans un vrai terminal étroit : la commande de l'indice doit montrer
+# la ligne de commande du processus en entier, code compris.
+jusqu'a 20 \$ $
+taper ps aux | grep espion
+jusqu'a 20 \$ $
+taper exit
+attendre 1

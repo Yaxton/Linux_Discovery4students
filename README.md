@@ -1,2 +1,94 @@
-# Linux_Discovery4students
-Environnement de découverte de Linux sous forme de CTF 
+# Journée découverte Linux pour un stagiaire de 3e
+
+Ce dépôt prépare en une seule commande une machine virtuelle Linux pour la journée d'un stagiaire de 3e : un jeu pour apprendre le terminal le matin, une chasse aux codes en autonomie l'après-midi, un mémo des commandes.
+
+Le jour J, personne ne peut déboguer. Tout ce qui est décrit ici a donc été exécuté sur une machine identique, depuis un état propre, par une boucle de test automatique. Les sorties réelles sont dans [`docs/rapport-tests.md`](docs/rapport-tests.md).
+
+## Ce que le stagiaire trouve sur la machine
+
+| Moment | Activité | Commande |
+|---|---|---|
+| Matin | GameShell, un jeu en français qui apprend les commandes de base (44 missions) | `gameshell` |
+| Après-midi | Chasse aux codes : 8 missions, une notion par mission, trois indices par mission | `mission`, `indice`, `valider`, `progression` |
+| Toute la journée | Mémo des commandes, raccourcis, touches du clavier AZERTY | `aide` |
+
+À l'ouverture d'un terminal, un message d'accueil rappelle ces commandes.
+
+## Machine virtuelle attendue
+
+- 2 processeurs virtuels, 4 Go de mémoire, 25 Go de disque, une carte réseau en NAT.
+- N'importe quel hyperviseur (VirtualBox, VMware, Hyper-V) : rien ne dépend des additions invité.
+- Système installé depuis **une seule ISO, figée** :
+
+| | |
+|---|---|
+| Fichier | `xubuntu-26.04.1-desktop-amd64.iso` |
+| SHA256 | `0cd5160f72ae6b7a26be7a29248b60cbd579b9e6aa8fbd274e95264da0ade43d` |
+| Téléchargement | https://cdimage.ubuntu.com/xubuntu/releases/26.04.1/release/xubuntu-26.04.1-desktop-amd64.iso |
+| Choix à l'installation | français, clavier français, installation « Xubuntu Minimal » |
+
+Le bootstrap refuse toute autre version du système.
+
+## Le jour J, en bref
+
+1. Créer la VM et installer le système depuis l'ISO ci-dessus, avec un compte admin à toi.
+2. Ouvrir un terminal dans ta session et lancer une seule commande, en remplaçant le prénom :
+
+   ```sh
+   wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/main/bootstrap.sh | sudo bash -s -- --prenom Alex
+   ```
+
+3. Attendre le bilan. S'il est vert (`BILAN : OK`), fermer ta session : le stagiaire ouvre la session `stagiaire`, mot de passe `linux`.
+
+Options du bootstrap : `--prenom PRENOM`, `--mot-de-passe MOT`, `--proxy URL`. Relancer la même commande ne casse rien : les codes et la progression sont conservés.
+
+En cas de bilan rouge, chaque ligne `KO` dit quoi faire.
+
+## Durées mesurées
+
+| Mesure | Durée | Objectif |
+|---|---|---|
+| Bootstrap en ligne sur machine propre | 35 à 42 s | moins de 5 min |
+| Second passage (rien à faire) | 11 à 13 s | |
+
+Ces durées sont celles du lab de test, sur une connexion rapide. Le bootstrap télécharge des paquets : compter davantage sur une connexion lente.
+
+## Commandes de l'encadrant
+
+```sh
+sudo decouverte-admin verifier      # la machine est-elle prête ? une ligne OK ou KO par contrôle
+sudo decouverte-admin etat          # où en est le stagiaire : missions, indices, grade
+sudo decouverte-admin reset         # remet la chasse aux codes à zéro, avec de nouveaux codes
+sudo decouverte-admin promouvoir    # donne au stagiaire le grade d'administrateur (groupe sudo)
+sudo decouverte-admin retrograder   # lui retire ce grade
+```
+
+## Organisation du dépôt
+
+```text
+bootstrap.sh            la commande du jour J
+site.yml, roles/        configuration de la machine par Ansible, un rôle par composant
+ctf/niveaux/NN-nom/     un dossier par mission : énoncé, indices, mise en place, contrôle
+ctf/mots.txt            les mots dont sont faits les codes
+third_party/gameshell/  GameShell, copié tel quel, avec sa licence et ses auteurs
+tools/                  outils de la machine de dev (remise à zéro du lab, fabrication du mémo)
+tests/                  boucle de test complète : tests/run-all.sh
+docs/                   mémo, journal des décisions, rapport de tests
+```
+
+Ajouter une mission revient à ajouter un dossier dans `ctf/niveaux/` : le moteur n'est pas à modifier.
+
+## Tester
+
+La boucle de test part d'une VM cible remise à son état propre, lance le bootstrap comme le jour J, puis joue le rôle du stagiaire : elle résout les 8 missions avec les seules commandes des indices, cherche les codes dans tout ce que le stagiaire peut lire, redémarre la machine, joue GameShell.
+
+```sh
+cp .env.lab.exemple .env.lab     # puis adapter au lab
+tests/run-all.sh                 # cycle complet, sans intervention
+```
+
+La cible de test ne diffère d'une machine du jour J que par un serveur SSH et un sudo sans mot de passe pour le compte admin (détail dans `docs/journal.md`).
+
+## Crédits
+
+GameShell est l'œuvre de Pierre Hyvernat, Rodolphe Lepigre et de leurs contributeurs, sous licence GPL version 3 : https://github.com/phyver/GameShell. Voir [`third_party/gameshell/README.md`](third_party/gameshell/README.md).

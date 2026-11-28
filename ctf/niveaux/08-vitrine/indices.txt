@@ -1,0 +1,7 @@
+Une adresse web commence par http:// suivi du nom de la machine, puis de deux-points et du port.
+---
+La page arrive en HTML, le langage des pages web : du texte entouré de balises comme <p>.
+Cherche la ligne qui parle du code.
+---
+Tape exactement :
+    curl http://localhost:8080

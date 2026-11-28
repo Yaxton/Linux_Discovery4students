@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# valider : vérifie le code de la mission en cours. Exemple : valider chat-lune-pomme
+set -uo pipefail
+# shellcheck source=roles/ctf/files/ctf-commun.sh
+. /usr/local/lib/decouverte/ctf-commun.sh
+
+ctf_exiger_progression
+
+# La casse et les espaces autour sont ignorés ; des espaces entre les mots
+# sont acceptés à la place des tirets.
+saisie="${*,,}"
+saisie="${saisie#"${saisie%%[![:space:]]*}"}"
+saisie="${saisie%"${saisie##*[![:space:]]}"}"
+saisie="${saisie//[[:space:]]/-}"
+while [[ $saisie == *--* ]]; do
+    saisie="${saisie//--/-}"
+done
+
+if [[ -z $saisie ]]; then
+    echo "Il manque le code. Écris valider, puis le code. Exemple : valider chat-lune-pomme"
+    exit 1
+fi
+if [[ ! $saisie =~ ^[a-z0-9-]{1,60}$ ]]; then
+    echo "Un code ne contient que des lettres sans accent, des tirets ou des chiffres."
+    echo "Vérifie ce que tu as tapé, puis recommence."
+    exit 1
+fi
+
+niveau=$(ctf_lire niveau)
+dernier=$(ctf_dernier)
+if ((niveau > dernier)); then
+    echo "Tu as déjà validé toutes les missions. Tape : mission"
+    exit 0
+fi
+
+if ctf_code_juste "$niveau" "$saisie"; then
+    ctf_noter "mission $niveau validée avec $(ctf_lire indices) indice(s)"
+    ctf_ecrire niveau "$((niveau + 1))"
+    ctf_ecrire indices 0
+    if ((niveau == 0)); then
+        printf '%sBravo, tu as compris le principe ! La chasse aux codes commence.%s\n\n' "$VERT" "$NORMAL"
+    else
+        printf '%sBravo ! Code correct : la mission %d est validée.%s\n\n' "$VERT" "$niveau" "$NORMAL"
+    fi
+    ctf_afficher_mission
+    exit 0
+fi
+
+for ((ancien = niveau - 1; ancien >= 0; ancien--)); do
+    if ctf_code_juste "$ancien" "$saisie"; then
+        if ((ancien == 0)); then
+            echo "Ce code est celui de l'entraînement, que tu as déjà validé."
+        else
+            echo "Ce code est celui de la mission $ancien, que tu as déjà validée."
+        fi
+        echo "Il faut maintenant le code de la mission $niveau. Pour la relire, tape : mission"
+        exit 1
+    fi
+done
+
+# Petite pause : inutile d'essayer des codes au hasard.
+sleep 1
+echo "Ce n'est pas le bon code pour la mission $niveau."
+echo "Relis bien ce que ta commande a affiché. Pour un coup de pouce, tape : indice"
+exit 1

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# aide : affiche le mémo des commandes, puis les commandes pour s'amuser.
+set -uo pipefail
+
+MEMO=/usr/local/share/decouverte/memo-commandes.txt
+if [[ ! -r $MEMO ]]; then
+    echo "Le mémo n'est pas installé sur cette machine. Appelle ton tuteur." >&2
+    exit 3
+fi
+cat "$MEMO"
+
+# Les gadgets sont optionnels : on ne montre que ceux qui sont installés.
+gadgets=(
+    "cowsay;cowsay Bonjour;une vache qui parle"
+    "figlet;figlet Linux;écrit en très gros"
+    "sl;sl;un train traverse l'écran"
+    "cmatrix;cmatrix;la pluie de caractères du film Matrix (q pour quitter)"
+    "fortune;fortune;une citation au hasard, en anglais"
+    "lolcat;ls | lolcat;colorie ce qu'affiche une commande"
+    "htop;htop;les processus en direct (q pour quitter)"
+    "tree;tree missions;dessine les dossiers en arbre"
+)
+lignes=()
+for gadget in "${gadgets[@]}"; do
+    IFS=';' read -r commande exemple explication <<<"$gadget"
+    if command -v "$commande" >/dev/null 2>&1; then
+        lignes+=("$(printf '  %-22s  %s' "$exemple" "$explication")")
+    fi
+done
+if ((${#lignes[@]} > 0)); then
+    echo "Pour s'amuser"
+    echo "-------------"
+    printf '%s\n' "${lignes[@]}"
+    echo
+fi
+echo "Ce mémo est aussi dans le fichier memo-commandes.txt de ton dossier personnel."

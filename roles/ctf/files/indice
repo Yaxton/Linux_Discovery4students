@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# indice : affiche l'indice suivant de la mission en cours (trois indices par mission).
+set -uo pipefail
+# shellcheck source=roles/ctf/files/ctf-commun.sh
+. /usr/local/lib/decouverte/ctf-commun.sh
+
+ctf_exiger_progression
+niveau=$(ctf_lire niveau)
+dernier=$(ctf_dernier)
+if ((niveau > dernier)); then
+    echo "Tu as tout validé : plus besoin d'indice. Tape : mission"
+    exit 0
+fi
+dossier=$(ctf_dossier "$niveau") || exit 3
+
+vus=$(ctf_lire indices)
+if ((vus < 3)); then
+    vus=$((vus + 1))
+    ctf_ecrire indices "$vus"
+    ctf_noter "indice $vus de la mission $niveau"
+fi
+
+printf '%s--- Indice %d sur 3 ---%s\n' "$GRAS" "$vus" "$NORMAL"
+# Les trois indices sont séparés par une ligne « --- ».
+awk -v voulu="$vus" 'BEGIN { n = 1 } /^---[[:space:]]*$/ { n++; next } n == voulu' "$dossier/indices.txt"
+if ((vus == 3)); then
+    printf '%sC'"'"'était le dernier indice : il te donne la commande exacte.%s\n' "$JAUNE" "$NORMAL"
+else
+    printf '%sEncore bloqué ? Tape de nouveau : indice%s\n' "$JAUNE" "$NORMAL"
+fi

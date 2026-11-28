@@ -1,0 +1,6 @@
+Une commande, c'est un mot que tu tapes dans le terminal. Tu appuies ensuite sur la touche Entrée.
+---
+Le tiret se trouve sur la touche 6, en haut du clavier. Pas besoin d'appuyer sur Maj.
+---
+Tape exactement ceci, puis appuie sur Entrée :
+    valider premier-pas-linux

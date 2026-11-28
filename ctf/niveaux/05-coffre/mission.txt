@@ -1,0 +1,5 @@
+Le code est dans le fichier /srv/coffre/code-secret.txt, mais ce fichier appartient à root.
+root est le compte de l'administrateur : il a tous les droits sur la machine.
+Nouvelle commande :   ls -l   montre à qui appartient chaque fichier et qui a le droit de le lire.
+Nouvelle commande :   sudo COMMANDE   lance une commande avec les droits de root.
+On t'a donné le droit de lire ce fichier-là avec sudo, et seulement celui-là.

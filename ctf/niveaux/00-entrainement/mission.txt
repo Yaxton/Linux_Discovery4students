@@ -1,0 +1,5 @@
+L'ancien administrateur de cette machine a caché 8 codes avant de partir.
+Un code, ce sont trois mots reliés par des tirets, comme : chat-lune-pomme
+Chaque mission te fait trouver un code. Tu le donnes avec la commande valider.
+Pour t'entraîner, voici ton premier code : premier-pas-linux
+Tape maintenant :   valider premier-pas-linux

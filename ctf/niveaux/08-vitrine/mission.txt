@@ -1,0 +1,5 @@
+Un serveur web est un service qui envoie des pages à ceux qui les demandent.
+Il y en a un sur cette machine, à l'adresse http://localhost:8080
+localhost veut dire « cette machine ». 8080 est le numéro de sa porte d'entrée, qu'on appelle un port.
+Nouvelle commande :   curl ADRESSE   demande une page web et affiche son contenu dans le terminal.
+Le code est écrit dans la page.

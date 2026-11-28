@@ -1,0 +1,5 @@
+Un service est un programme qui tourne en arrière-plan, sans fenêtre.
+Le service balise écrit le code dans le fichier /run/balise/code.txt, mais il est arrêté.
+Nouvelle commande :   systemctl status NOM   montre si un service tourne.
+Pour démarrer un service :   sudo systemctl start NOM
+Démarre le service balise, puis lis le fichier avec cat.

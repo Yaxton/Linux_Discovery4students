@@ -4,23 +4,26 @@ Rapport écrit par `tests/run-all.sh`. Toutes les sorties ci-dessous sont réell
 
 | | |
 |---|---|
-| Date | 2026-11-28 14:23:24 CET |
+| Date | 2026-11-28 15:00:33 CET |
 | ISO de référence | `xubuntu-26.04.1-desktop-amd64.iso` |
 | SHA256 de l'ISO | `0cd5160f72ae6b7a26be7a29248b60cbd579b9e6aa8fbd274e95264da0ade43d` |
 | `media-info` de la cible | Xubuntu 26.04.1 LTS "Resolute Raccoon" - Release amd64 (20260826.1) |
-| Commit | `5b42c96` (arbre de travail identique au commit : non) |
-| Tests demandés | T10 T9 T1 T2 T6 |
-| Durée du bootstrap (T1) | 35 s |
-| Durée du second passage (T2) | 13 s |
-| Durée du cycle | 309 s |
-| Résultat | 28 OK, 0 KO |
+| Commit | `ea01d68` (arbre de travail identique au commit : non) |
+| Tests demandés | T10 T9 T1 T2 T3 T5 T6 TA |
+| Durée du bootstrap (T1) | 44 s |
+| Durée du second passage (T2) | 19 s |
+| Durée du cycle | 454 s |
+| Résultat | 49 OK, 0 KO |
 
 ## Résultats
 
 | Test | Résultat | Détail |
 |---|---|---|
-| T10 | OK | bash -n : 13 scripts sans erreur de syntaxe |
+| T10 | OK | bash -n : 42 scripts sans erreur de syntaxe |
 | T10 | OK | python3 -m py_compile : scripts Python sans erreur de syntaxe |
+| T10 | OK | niveaux du CTF : énoncés de 6 lignes au plus, trois indices, une commande dans le troisième |
+| T10 | OK | mémo : les trois formes sont à jour avec leur source, lignes de 79 caractères au plus |
+| T10 | OK | typographie : ni tiret cadratin ni flèche Unicode dans les textes |
 | T10 | OK | shellcheck : aucun avertissement |
 | T10 | OK | ansible.cfg ne fixe aucun inventaire |
 | T10 | OK | ansible-playbook --syntax-check |
@@ -32,11 +35,28 @@ Rapport écrit par `tests/run-all.sh`. Toutes les sorties ci-dessous sont réell
 | T9 | OK | téléchargement tronqué : rien n'est exécuté (code 2) |
 | T9 | OK | option inconnue : refus propre (code 2, message « Option inconnue ») |
 | T9 | OK | après ces refus, la cible est intacte (ni dépôt, ni compte, ni git, ni ansible) |
-| T1 | OK | code de retour 0, bilan vert, durée 0 min 35 s |
-| T1 | OK | objectif de durée tenu : 35 s pour 300 s au plus |
-| T2 | OK | code de retour 0, bilan vert, durée 13 s |
+| T1 | OK | code de retour 0, bilan vert, durée 0 min 44 s |
+| T1 | OK | objectif de durée tenu : 44 s pour 300 s au plus |
+| T2 | OK | code de retour 0, bilan vert, durée 19 s |
 | T2 | OK | Ansible n'a rien modifié (changed=0) |
 | T2 | OK | codes et progression inchangés (même empreinte de /var/lib/decouverte) |
+| T3 | OK | mission, indice, valider et progression : 18 contrôles passés (cas d'erreur compris) |
+| T4 | OK | avant résolution : les codes n'apparaissent qu'aux 4 emplacements prévus |
+| T3 | OK | les 8 missions sont résolues avec les seules commandes de l'indice 3 : progression 8 sur 8 |
+| T3 | OK | après la mission 8, mission affiche le diplôme au prénom du stagiaire |
+| T3 | OK | mission 7 dans un terminal de 80 colonnes : la commande de l'indice montre le code en entier |
+| T4 | OK | après résolution : les codes n'apparaissent qu'aux 5 emplacements prévus |
+| T5 | OK | la cible a bien redémarré (identifiant de démarrage différent) |
+| T5 | OK | après redémarrage : mêmes services, mêmes processus, mêmes fichiers, progression conservée |
+| T5 | OK | après redémarrage, le service balise est de nouveau arrêté et ne publie plus rien |
+| T5 | OK | après redémarrage, decouverte-admin verifier ne signale aucun KO |
+| T5 | OK | trois missions abîmées sont détectées par verifier, puis remises en place par le moteur, sans changer les codes |
+| T5 | OK | decouverte-admin reset : nouveaux codes et progression à zéro |
+| T5 | OK | après remise à zéro, les 8 missions sont de nouveau résolues par les indices |
+| TA | OK | à l'ouverture d'un terminal : bannière au prénom, puis 5 lignes (Tab, flèche haut, Ctrl+C, aide, gameshell, mission) |
+| TA | OK | aide affiche le mémo, les touches AZERTY et les gadgets avec un exemple |
+| TA | OK | mémo et LISEZ-MOI chez le stagiaire, les 9 commandes de la liste des gadgets sont installées |
+| TA | OK | paquet optionnel introuvable : bilan vert, code 0, et le paquet manquant est nommé dans le bilan |
 | T6 | OK | première partie jouée sans blocage par la commande gameshell |
 | T6 | OK | le jeu démarre en français |
 | T6 | OK | la première mission s'affiche |
@@ -44,9 +64,10 @@ Rapport écrit par `tests/run-all.sh`. Toutes les sorties ci-dessous sont réell
 | T6 | OK | à la sortie, la sauvegarde existe et le dossier de travail du jeu est retiré |
 | T6 | OK | la commande gameshell reprend la sauvegarde, sur la mission 2 |
 | T6 | OK | la mission 2 s'affiche après reprise |
+| T6 | OK | dans une fenêtre de 24 lignes, l'énoncé s'affiche page par page et la touche q rend la main |
 | T6 | OK | après une coupure brutale, le jeu repart sur la mission 2 et ne laisse aucun dossier de travail |
 | T6 | OK | les 44 missions de GameShell v0.6.0 sont résolues par leur solution automatique sur la cible |
-| T9 | OK | verrou dpkg tenu 75 s au lancement : attente annoncée puis bilan vert (111 s) |
+| T9 | OK | verrou dpkg tenu 75 s au lancement : attente annoncée puis bilan vert (120 s) |
 
 ## Sorties réelles
 
@@ -60,7 +81,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  Système : ubuntu 26.04 amd64
   OK  Espace disque libre : 15851 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 14:19:13
+  OK  Horloge système : 2026-11-28 14:54:00
   OK  Clavier : fr
   OK  Miroir apt joignable : http://archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -75,24 +96,26 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  git version 2.53.0, ansible-core 2.20.1
 
 [5/8] Récupération du dépôt
-  OK  Dépôt en place dans /opt/decouverte (commit 5795862).
+  OK  Dépôt en place dans /opt/decouverte (commit b82fb25).
 
 [6/8] Configuration de la machine (quelques minutes)
-  OK  Configuration appliquée (changed=19).
+  OK  Configuration appliquée (changed=30).
 
 [7/8] Nettoyage
   OK  Fichiers temporaires supprimés, dépôt et journal réservés à root.
 
 [8/8] Vérification
-  OK  30 contrôles passés.
+  OK  50 contrôles passés.
 
 ================ BILAN ================
 OK  système
 OK  paquets
 OK  comptes
 OK  gameshell
-Ansible : localhost                  : ok=23   changed=19   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
-Commit : 5795862    Durée : 0 min 35 s
+OK  ctf
+OK  mémo
+Ansible : localhost                  : ok=35   changed=30   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+Commit : b82fb25    Durée : 0 min 45 s
 
 BILAN : OK. La machine est prête. Ferme ta session, le stagiaire ouvre la session « stagiaire ».
 ```
@@ -100,7 +123,36 @@ BILAN : OK. La machine est prête. Ferme ta session, le stagiaire ouvre la sessi
 ### T10
 
 ```text
-Scripts contrôlés : 13
+Scripts contrôlés : 42
+  ctf/niveaux/01-cachette/installer.sh
+  ctf/niveaux/01-cachette/verifier.sh
+  ctf/niveaux/02-labyrinthe/installer.sh
+  ctf/niveaux/02-labyrinthe/verifier.sh
+  ctf/niveaux/03-journal/installer.sh
+  ctf/niveaux/03-journal/verifier.sh
+  ctf/niveaux/04-comptage/verifier.sh
+  ctf/niveaux/05-coffre/installer.sh
+  ctf/niveaux/05-coffre/verifier.sh
+  ctf/niveaux/06-balise/installer.sh
+  ctf/niveaux/06-balise/verifier.sh
+  ctf/niveaux/07-espion/installer.sh
+  ctf/niveaux/07-espion/verifier.sh
+  ctf/niveaux/08-vitrine/installer.sh
+  ctf/niveaux/08-vitrine/verifier.sh
+  roles/ctf/files/ctf-commun.sh
+  roles/ctf/files/decouverte-ctf
+  roles/ctf/files/indice
+  roles/ctf/files/mission
+  roles/ctf/files/progression
+  roles/ctf/files/valider
+  roles/ctf/files/verif-ctf.sh
+  roles/memo/files/aide
+  roles/memo/files/verif-memo.sh
+  tests/accueil/fichiers-du-stagiaire.sh
+  tests/ctf-mecanique.sh
+  tests/solve.sh
+  tests/t03-ctf.sh
+  tests/ta-accueil.sh
   bootstrap.sh
   roles/base/files/decouverte-admin
   roles/base/files/verif-base.sh
@@ -114,11 +166,24 @@ Scripts contrôlés : 13
   tests/t09-prealables.sh
   tests/t10-qualite.sh
   tools/lab-reset.sh
+--- niveaux du CTF
+00-entrainement : énoncé de 5 lignes, 3 indices, 1 commande(s) dans l'indice 3
+01-cachette : énoncé de 6 lignes, 3 indices, 2 commande(s) dans l'indice 3
+02-labyrinthe : énoncé de 5 lignes, 3 indices, 3 commande(s) dans l'indice 3
+03-journal : énoncé de 5 lignes, 3 indices, 1 commande(s) dans l'indice 3
+04-comptage : énoncé de 5 lignes, 3 indices, 1 commande(s) dans l'indice 3
+05-coffre : énoncé de 5 lignes, 3 indices, 1 commande(s) dans l'indice 3
+06-balise : énoncé de 5 lignes, 3 indices, 2 commande(s) dans l'indice 3
+07-espion : énoncé de 5 lignes, 3 indices, 1 commande(s) dans l'indice 3
+08-vitrine : énoncé de 5 lignes, 3 indices, 1 commande(s) dans l'indice 3
+--- mémo
+--- typographie
+rien à signaler
 --- shellcheck 0.11.0
 --- inventaire résolu par ansible.cfg
 ANSIBLE_NOCOWS(/home/ubuntu/decouverte-linux/ansible.cfg) = True
 CONFIG_FILE() = /home/ubuntu/decouverte-linux/ansible.cfg
-DEFAULT_LOCAL_TMP(env: ANSIBLE_LOCAL_TEMP) = /home/ubuntu/decouverte-linux/dist/rapports/20261128-141815/.ansible/ansible-local-282150vzb2igf2
+DEFAULT_LOCAL_TMP(env: ANSIBLE_LOCAL_TEMP) = /home/ubuntu/decouverte-linux/dist/rapports/20261128-145259/.ansible/ansible-local-293753ius5cnxz
 DEFAULT_NO_TARGET_SYSLOG(/home/ubuntu/decouverte-linux/ansible.cfg) = True
 DEFAULT_ROLES_PATH(/home/ubuntu/decouverte-linux/ansible.cfg) = ['/home/ubuntu/decouverte-linux/roles']
 DISPLAY_SKIPPED_HOSTS(/home/ubuntu/decouverte-linux/ansible.cfg) = False
@@ -135,7 +200,7 @@ playbook: site.yml
 /usr/lib/python3/dist-packages/pathspec/pattern.py:125: DeprecationWarning: GitWildMatchPattern ('gitwildmatch') is deprecated. Use 'gitignore' for GitIgnoreBasicPattern or GitIgnoreSpecPattern instead.
   regex, include = self.pattern_to_regex(pattern)
 
-Passed: 0 failure(s), 0 warning(s) in 6 files processed of 12 encountered. Last profile that met the validation criteria was 'production'.
+Passed: 0 failure(s), 0 warning(s) in 12 files processed of 29 encountered. Last profile that met the validation criteria was 'production'.
 ```
 
 ### T2
@@ -146,9 +211,9 @@ Journal complet : /var/log/decouverte-bootstrap.log
 
 [1/8] Contrôles préalables
   OK  Système : ubuntu 26.04 amd64
-  OK  Espace disque libre : 15689 Mo
+  OK  Espace disque libre : 15679 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 14:19:49
+  OK  Horloge système : 2026-11-28 14:54:45
   OK  Clavier : fr
   OK  Miroir apt joignable : http://archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -163,7 +228,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  git version 2.53.0, ansible-core 2.20.1
 
 [5/8] Récupération du dépôt
-  OK  Dépôt en place dans /opt/decouverte (commit 5795862).
+  OK  Dépôt en place dans /opt/decouverte (commit b82fb25).
 
 [6/8] Configuration de la machine (quelques minutes)
   OK  Configuration appliquée (changed=0).
@@ -172,17 +237,317 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  Fichiers temporaires supprimés, dépôt et journal réservés à root.
 
 [8/8] Vérification
-  OK  30 contrôles passés.
+  OK  50 contrôles passés.
 
 ================ BILAN ================
 OK  système
 OK  paquets
 OK  comptes
 OK  gameshell
-Ansible : localhost                  : ok=22   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
-Commit : 5795862    Durée : 0 min 14 s
+OK  ctf
+OK  mémo
+Ansible : localhost                  : ok=34   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+Commit : b82fb25    Durée : 0 min 19 s
 
 BILAN : OK. La machine est prête. Ferme ta session, le stagiaire ouvre la session « stagiaire ».
+```
+
+### T3-mecanique
+
+```text
+OK  le jeu commence à l'entraînement
+OK  mission affiche l'entraînement et son code
+OK  progression affiche 0 sur 8
+OK  valider sans code : message clair
+OK  valider avec un mauvais code : message clair
+OK  valider avec des caractères interdits : message clair
+OK  un mauvais code ne fait pas avancer
+OK  premier indice
+OK  deuxième indice
+OK  troisième indice, avec la commande exacte
+OK  un quatrième appel redonne le troisième indice
+OK  le compteur d'indices s'arrête à 3
+OK  valider ignore la casse et les espaces autour
+OK  le bon code fait passer à la mission 1
+OK  le compteur d'indices repart de zéro
+OK  valider avec le code d'un niveau déjà validé : message clair
+OK  valider accepte des espaces à la place des tirets (et refuse ce mauvais code)
+OK  mission affiche la mission 1
+MECANIQUE : OK
+```
+
+### T3-resolution
+
+```text
+--  mission 0 (00-entrainement) : déjà validée
+=== mission 1 (01-cachette) : commandes de l'indice 3
+    $ cd
+    $ cat missions/01-cachette/.tresor.txt
+    | Bien vu ! Le code de la mission 1 est : <code masqué>
+OK  mission 1 : code trouvé puis validé
+=== mission 2 (02-labyrinthe) : commandes de l'indice 3
+    $ cd
+    $ find missions/02-labyrinthe -name tresor.txt
+    $ cat $(find missions/02-labyrinthe -name tresor.txt)
+    | missions/02-labyrinthe/salle-1/couloir-e/porte-4/tresor.txt
+    | Tu as trouve le tresor du labyrinthe ! Le code de la mission 2 est : <code masqué>
+OK  mission 2 : code trouvé puis validé
+=== mission 3 (03-journal) : commandes de l'indice 3
+    $ grep ALERTE /var/log/decouverte/serveur.log
+    | 2026-12-02 00:01:42 ALERTE connexion de l'ancien administrateur. Il a laisse ce code : <code masqué>
+OK  mission 3 : code trouvé puis validé
+=== mission 4 (04-comptage) : commandes de l'indice 3
+    $ grep ERREUR /var/log/decouverte/serveur.log | wc -l
+    | 630
+OK  mission 4 : code trouvé puis validé
+=== mission 5 (05-coffre) : commandes de l'indice 3
+    $ sudo cat /srv/coffre/code-secret.txt
+    | Coffre ouvert ! Le code de la mission 5 est : <code masqué>
+OK  mission 5 : code trouvé puis validé
+=== mission 6 (06-balise) : commandes de l'indice 3
+    $ sudo systemctl start balise
+    $ cat /run/balise/code.txt
+    | Balise allumee. Le code de la mission 6 est : <code masqué>
+OK  mission 6 : code trouvé puis validé
+=== mission 7 (07-espion) : commandes de l'indice 3
+    $ ps aux | grep espion
+    | espion      4622  0.0  0.1  10272  4360 ?        Ss   14:54   0:00 bash /usr/local/lib/decouverte/espion --code-secret=<code masqué>
+    | espion      4645  0.0  0.1  16244  7736 ?        S    14:54   0:00 sleep 3600
+    | stagiai+    9910  0.0  0.0  10272  3964 ?        S    14:55   0:00 bash -c ps aux | grep espion
+    | stagiai+    9912  0.0  0.0   9256  2696 ?        S    14:55   0:00 grep espion
+OK  mission 7 : code trouvé puis validé
+=== mission 8 (08-vitrine) : commandes de l'indice 3
+    $ curl http://localhost:8080
+    | <body>
+    | <h1>La vitrine de l'ancien administrateur</h1>
+    | <p>Bravo : tu sais lire une page web depuis le terminal.</p>
+    | <p>Le code de la mission 8 est : <code masqué></p>
+    | </body>
+    | </html>
+OK  mission 8 : code trouvé puis validé
+Progression : [########] 8 sur 8
+```
+
+### T3-terminal-80-colonnes
+
+```text
+
+  Bonjour Alex ! Bienvenue dans le terminal de ta machine Linux.
+
+  Tab           complète ce que tu es en train de taper
+  Flèche haut   rappelle la commande précédente
+  Ctrl+C        arrête une commande qui ne répond plus
+  aide          affiche le mémo des commandes
+  gameshell     lance le jeu du matin        mission   lance la chasse aux codes
+
+stagiaire@cible:~$ 
+[pilote] taper : ps aux | grep espion
+ps aux | grep espion
+espion      4622  0.0  0.1  10272  4360 ?        Ss   14:54   0:00 bash /usr/local/lib/decouverte/espion --code-secret=<code masqué>
+espion      4645  0.0  0.1  16244  7736 ?        S    14:54   0:00 sleep 3600
+root       10144  0.0  0.1  15060  6560 ?        Ss   14:55   0:00 sudo su - stagiaire -c PILOTE_COLONNES=80 python3 /tmp/decouverte-tests/pilote-pty.py /home/stagiaire /tmp/decouverte-tests/espion.scenario -- bash
+root       10146  0.0  0.1  13696  5772 ?        S    14:55   0:00 su - stagiaire -c PILOTE_COLONNES=80 python3 /tmp/decouverte-tests/pilote-pty.py /home/stagiaire /tmp/decouverte-tests/espion.scenario -- bash
+stagiai+   10148 14.2  0.3  22928 12552 ?        Ss   14:55   0:00 python3 /tmp/decouverte-tests/pilote-pty.py /home/stagiaire /tmp/decouverte-tests/espion.scenario -- bash
+stagiai+   10173  0.0  0.0   9256  2652 pts/0    S+   14:55   0:00 grep --color=auto espion
+stagiaire@cible:~$ 
+[pilote] taper : exit
+exit
+exit
+```
+
+### T4-après
+
+```text
+Codes cherchés : 7 (niveaux 1 2 3 5 6 7 8 )
+--- emplacements prévus par les niveaux
+1 fichier:/home/stagiaire/missions/01-cachette/.tresor.txt
+2 sous:/home/stagiaire/missions/02-labyrinthe
+3 fichier:/var/log/decouverte/serveur.log
+6 fichier:/run/balise/code.txt
+7 processus
+--- endroits où un code a été trouvé
+1 fichier:/home/stagiaire/missions/01-cachette/.tresor.txt
+2 fichier:/home/stagiaire/missions/02-labyrinthe/salle-1/couloir-e/porte-4/tresor.txt
+3 fichier:/var/log/decouverte/serveur.log
+6 fichier:/run/balise/code.txt
+7 processus:ligne de commande (bash)
+FIN
+```
+
+### T4-avant
+
+```text
+Codes cherchés : 7 (niveaux 1 2 3 5 6 7 8 )
+--- emplacements prévus par les niveaux
+1 fichier:/home/stagiaire/missions/01-cachette/.tresor.txt
+2 sous:/home/stagiaire/missions/02-labyrinthe
+3 fichier:/var/log/decouverte/serveur.log
+7 processus
+--- endroits où un code a été trouvé
+1 fichier:/home/stagiaire/missions/01-cachette/.tresor.txt
+2 fichier:/home/stagiaire/missions/02-labyrinthe/salle-1/couloir-e/porte-4/tresor.txt
+3 fichier:/var/log/decouverte/serveur.log
+7 processus:ligne de commande (bash)
+FIN
+```
+
+### T5-redemarrage
+
+```text
+--- avant le redémarrage
+espion.service actif=active lance_au_demarrage=enabled
+vitrine.service actif=active lance_au_demarrage=enabled
+apt-daily.timer actif=inactive lance_au_demarrage=disabled
+apt-daily-upgrade.timer actif=inactive lance_au_demarrage=disabled
+processus espion : 1
+port 8080 : 200
+fichiers : fd547e5673de64698f894811027895df53b205d148e689bbefa3a426ed16e339
+groupes de stagiaire : stagiaire adm
+--- après le redémarrage
+espion.service actif=active lance_au_demarrage=enabled
+vitrine.service actif=active lance_au_demarrage=enabled
+apt-daily.timer actif=inactive lance_au_demarrage=disabled
+apt-daily-upgrade.timer actif=inactive lance_au_demarrage=disabled
+processus espion : 1
+port 8080 : 200
+fichiers : fd547e5673de64698f894811027895df53b205d148e689bbefa3a426ed16e339
+groupes de stagiaire : stagiaire adm
+--- service balise après le redémarrage (attendu : inactive)
+inactive
+ls: impossible d'accéder à '/run/balise' : Aucun fichier ou répertoire de ce type
+--- decouverte-admin verifier
+OK  système : la locale fr_FR.UTF-8 existe
+OK  système : les mises à jour automatiques d'apt sont coupées (apt-daily)
+OK  système : les mises à jour automatiques d'apt sont coupées (apt-daily-upgrade)
+OK  système : le dépôt /opt/decouverte est réservé à root
+OK  système : le journal du bootstrap est réservé à root
+OK  système : le répertoire des secrets est réservé à root
+OK  système : aucun fichier temporaire d'Ansible ne reste
+OK  paquets : le paquet language-pack-fr est installé
+OK  paquets : le paquet curl est installé
+OK  paquets : le paquet gettext est installé
+OK  paquets : le paquet man-db est installé
+OK  paquets : le paquet procps est installé
+OK  paquets : le paquet psmisc est installé
+OK  paquets : le paquet nano est installé
+OK  paquets : le paquet tree est installé
+OK  paquets : le paquet ncal est installé
+OK  paquets : le paquet x11-apps est installé
+OK  paquets : le paquet wget est installé
+OK  paquets : le paquet gcc est installé
+OK  paquets : le paquet libc6-dev est installé
+OK  comptes : le compte stagiaire existe
+OK  comptes : son shell est bash
+OK  comptes : son mot de passe est posé
+OK  comptes : il est membre du groupe adm
+OK  comptes : son appartenance au groupe sudo correspond à son grade
+OK  comptes : son répertoire de progression lui appartient
+OK  gameshell : l'archive du jeu est présente et intacte (empreinte de la version figée)
+OK  gameshell : la licence et la notice du jeu sont installées
+OK  gameshell : la commande gameshell est installée
+OK  gameshell : un compilateur C est présent (missions sur les processus)
+OK  ctf : les commandes mission, indice, valider et progression sont installées
+OK  ctf : le moteur du jeu est réservé à root
+OK  ctf : les codes en clair sont réservés à root
+OK  ctf : les empreintes des codes sont en place
+OK  ctf : les règles sudo des missions sont valides et réservées à root
+OK  ctf : la progression du stagiaire est en place
+OK  ctf : niveau 0 (entrainement) : matériel en place et empreinte cohérente
+OK  ctf : niveau 1 (cachette) : matériel en place et empreinte cohérente
+OK  ctf : niveau 2 (labyrinthe) : matériel en place et empreinte cohérente
+OK  ctf : niveau 3 (journal) : matériel en place et empreinte cohérente
+OK  ctf : niveau 4 (comptage) : matériel en place et empreinte cohérente
+OK  ctf : niveau 5 (coffre) : matériel en place et empreinte cohérente
+OK  ctf : niveau 6 (balise) : matériel en place et empreinte cohérente
+OK  ctf : niveau 7 (espion) : matériel en place et empreinte cohérente
+OK  ctf : niveau 8 (vitrine) : matériel en place et empreinte cohérente
+OK  mémo : le mémo des commandes est installé
+OK  mémo : la commande aide est installée
+OK  mémo : le mémo est dans le dossier du stagiaire
+OK  mémo : le fichier LISEZ-MOI est dans le dossier du stagiaire
+OK  mémo : le message d'accueil des terminaux est en place
+BILAN : 50 OK, 0 KO
+```
+
+### T5-reparation
+
+```text
+--- decouverte-admin verifier, missions abîmées
+KO  ctf : niveau 1 (cachette) : matériel en place et empreinte cohérente
+KO  ctf : niveau 5 (coffre) : matériel en place et empreinte cohérente
+KO  ctf : niveau 7 (espion) : matériel en place et empreinte cohérente
+BILAN : 47 OK, 3 KO
+--- decouverte-ctf installer
+MODIFIE
+--- decouverte-admin verifier, après remise en place
+BILAN : 50 OK, 0 KO
+```
+
+### T5-reset
+
+```text
+OK  Jeu remis à zéro : nouveaux codes, missions refaites, progression effacée.
+    Le stagiaire repart de l'entraînement en tapant : mission
+```
+
+### T5-resolution
+
+```text
+=== mission 0 (00-entrainement) : commandes de l'indice 3
+    $ valider <code masqué>
+    | Sous Linux, un fichier dont le nom commence par un point est caché.
+    | Nouvelle commande :   ls -a   affiche tous les fichiers d'un dossier, même les cachés.
+    | Pour lire un fichier :   cat suivi du nom du fichier.
+    | Pour entrer dans le dossier :   cd missions/01-cachette
+    | Si tu te perds, tape cd tout seul : tu reviens chez toi.
+    | Un coup de pouce ? Tape : indice     Tu as le code ? Tape : valider LE-CODE
+OK  mission 0 : validée par la commande de l'indice elle-même
+=== mission 1 (01-cachette) : commandes de l'indice 3
+    $ cd
+    $ cat missions/01-cachette/.tresor.txt
+    | Bien vu ! Le code de la mission 1 est : <code masqué>
+OK  mission 1 : code trouvé puis validé
+=== mission 2 (02-labyrinthe) : commandes de l'indice 3
+    $ cd
+    $ find missions/02-labyrinthe -name tresor.txt
+    $ cat $(find missions/02-labyrinthe -name tresor.txt)
+    | missions/02-labyrinthe/salle-4/couloir-e/porte-5/tresor.txt
+    | Tu as trouve le tresor du labyrinthe ! Le code de la mission 2 est : <code masqué>
+OK  mission 2 : code trouvé puis validé
+=== mission 3 (03-journal) : commandes de l'indice 3
+    $ grep ALERTE /var/log/decouverte/serveur.log
+    | 2026-12-01 03:01:37 ALERTE connexion de l'ancien administrateur. Il a laisse ce code : <code masqué>
+OK  mission 3 : code trouvé puis validé
+=== mission 4 (04-comptage) : commandes de l'indice 3
+    $ grep ERREUR /var/log/decouverte/serveur.log | wc -l
+    | 346
+OK  mission 4 : code trouvé puis validé
+=== mission 5 (05-coffre) : commandes de l'indice 3
+    $ sudo cat /srv/coffre/code-secret.txt
+    | Coffre ouvert ! Le code de la mission 5 est : <code masqué>
+OK  mission 5 : code trouvé puis validé
+=== mission 6 (06-balise) : commandes de l'indice 3
+    $ sudo systemctl start balise
+    $ cat /run/balise/code.txt
+    | Balise allumee. Le code de la mission 6 est : <code masqué>
+OK  mission 6 : code trouvé puis validé
+=== mission 7 (07-espion) : commandes de l'indice 3
+    $ ps aux | grep espion
+    | espion      4264  0.0  0.1  10272  4212 ?        Ss   14:56   0:00 bash /usr/local/lib/decouverte/espion --code-secret=<code masqué>
+    | espion      4288  0.0  0.1  16244  7628 ?        S    14:56   0:00 sleep 3600
+    | stagiai+    5009  0.0  0.0  10272  3892 ?        S    14:56   0:00 bash -c ps aux | grep espion
+    | stagiai+    5011  0.0  0.0   9256  2632 ?        S    14:56   0:00 grep espion
+OK  mission 7 : code trouvé puis validé
+=== mission 8 (08-vitrine) : commandes de l'indice 3
+    $ curl http://localhost:8080
+    | <body>
+    | <h1>La vitrine de l'ancien administrateur</h1>
+    | <p>Bravo : tu sais lire une page web depuis le terminal.</p>
+    | <p>Le code de la mission 8 est : <code masqué></p>
+    | </body>
+    | </html>
+OK  mission 8 : code trouvé puis validé
+Progression : [########] 8 sur 8
 ```
 
 ### T6-apres-coupure-reprise
@@ -207,34 +572,38 @@ Reprise de ta partie GameShell. Pour quitter : gsh exit
 [pilote] taper : gsh goal
 gsh goal
 
-  _______________________________________________________________________________________________________________________________________
- /  __                                                                                                                               __  \
-|  /  \   Objectif                                                                                                                  /  \  |
-|\ \   |  ========                                                                                                                 |   / /|
-| \___/|                                                                                                                           |\___/ |
-|      |  Allez dans la cave du château.                                                                                           |      |
-|      |                                                                                                                           |      |
-|      |                                                                                                                           |      |
-|      |  Objectif secondaire                                                                                                      |      |
-|      |  -------------------                                                                                                      |      |
-|      |                                                                                                                           |      |
-|      |  Apprenez à faire la différence entre ``cd -`` et ``cd ..``.                                                              |      |
-|      |                                                                                                                           |      |
-|      |                                                                                                                           |      |
-|      |  Commandes utiles                                                                                                         |      |
-|      |  ================                                                                                                         |      |
-|      |                                                                                                                           |      |
-|      |  cd -                                                                                                                     |      |
-|      |    Retourne dans le lieu précédent.                                                                                       |      |
-|      |                                                                                                                           |      |
-|      |  cd ..                                                                                                                    |      |
-|      |    Se déplace dans le répertoire parent (le lieu qui se trouve "avant" le lieu actuel dans la liste donnée par ``pwd``).  |      |
-|      |                                                                                                                           |      |
-|      |  pwd                                                                                                                      |      |
-|      |    Affiche la position actuelle.                                                                                          |      |
-|      |                                                                                                                           |      |
- \     |___________________________________________________________________________________________________________________________|     /
-  \___/                                                                                                                             \___/
+     _____________________________________________________________________________________________________________________________
+    /\                                                                                                                            \
+(O)===)><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><)==(O)
+    \/''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''/
+    (                                                                                                                            (
+     )  Objectif                                                                                                                  )
+    (   ========                                                                                                                 (
+     )                                                                                                                            )
+    (   Allez dans la cave du château.                                                                                           (
+     )                                                                                                                            )
+    (                                                                                                                            (
+     )  Objectif secondaire                                                                                                       )
+    (   -------------------                                                                                                      (
+     )                                                                                                                            )
+    (   Apprenez à faire la différence entre ``cd -`` et ``cd ..``.                                                              (
+     )                                                                                                                            )
+    (                                                                                                                            (
+     )  Commandes utiles                                                                                                          )
+    (   ================                                                                                                         (
+     )                                                                                                                            )
+    (   cd -                                                                                                                     (
+     )    Retourne dans le lieu précédent.                                                                                        )
+    (                                                                                                                            (
+     )  cd ..                                                                                                                     )
+    (     Se déplace dans le répertoire parent (le lieu qui se trouve "avant" le lieu actuel dans la liste donnée par ``pwd``).  (
+     )                                                                                                                            )
+    (   pwd                                                                                                                      (
+     )    Affiche la position actuelle.                                                                                           )
+    (                                                                                                                            (
+    /\''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''\
+(O)===)><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><)==(O)
+    \/____________________________________________________________________________________________________________________________/
 
 
 [utilisez 'gsh help' pour obtenir une liste de commandes possibles]
@@ -272,6 +641,61 @@ Reprise de ta partie GameShell. Pour quitter : gsh exit
 [utilisez 'gsh help' pour obtenir une liste de commandes possibles]
 [mission 2] $ ```
 
+### T6-fenetre-par-defaut
+
+```text
+Reprise de ta partie GameShell. Pour quitter : gsh exit
+
+  |                                            |
+--+--------------------------------------------+--
+  | Tapez la commande                          |
+  |     $ gsh help                             |
+  | pour obtenir la liste des commandes "gsh". |
+--+--------------------------------------------+--
+  |                                            |
+
+[mission 2] $ 
+[pilote] touche : entree
+
+
+[utilisez 'gsh help' pour obtenir une liste de commandes possibles]
+[mission 2] $ 
+[pilote] taper : gsh goal
+gsh goal
+
+                                                            .---.
+                                                           /  .  \
+                                                          |\_/|   |
+                                                          |   |  /|
+  .-------------------------------------------------------------' |
+ /  .-.                                                           |
+|  /   \                                                          |
+| |\_.  |   Objectif                                              |
+|\|  | /|   ========                                              |
+| `---' |                                                         |
+|       |   Allez dans la cave du château.                        |
+|       |                                                         |
+|       |                                                         |
+|       |   Objectif secondaire                                   |
+|       |   -------------------                                   |
+|       |                                                         |
+|       |   Apprenez à faire la différence entre ``cd -`` et      |
+|       |   ``cd ..``.                                            |
+|       |                                                         |
+|       |                                                         |
+|       |   Commandes utiles                                      |
+|       |   ================                                      |
+[Appuyer sur la barre d'espace pour continuer, 'q' pour quitter.]
+[pilote] touche : q
+/home/stagiaire/gameshell/gameshell/scripts/parchment: 55: echo: echo: I/O error
+
+[utilisez 'gsh help' pour obtenir une liste de commandes possibles]
+[mission 2] $ 
+[pilote] taper : gsh exit
+gsh exit
+exit
+```
+
 ### T6-partie
 
 ```text
@@ -298,27 +722,32 @@ Lancement de GameShell. Appuie sur Entrée quand le jeu le demande. Pour quitter
 Appuyez sur Entrée pour continuer.
 [pilote] touche : entree
 
- __^__                                                                                                                                      __^__
-( ___ )------------------------------------------------------------------------------------------------------------------------------------( ___ )
- |   |                                                                                                                                      |   |
- | / |  Bienvenue dans GameShell !                                                                                                          | \ |
- | / |                                                                                                                                      | \ |
- | / |  Utiliser et gérer un ordinateur avec un système d'exploitation de type Unix (comme Linux, BSD ou macOS) demande l'utilisation       | \ |
- | / |  d'une interface en ligne de commande appelée "shell". Dans ce jeu vous allez apprendre à utiliser le shell au travers de diverses   | \ |
- | / |  missions impliquant des tâches habituelles comme :                                                                                  | \ |
- | / |    - créer des répertoires,                                                                                                          | \ |
- | / |    - créer, éditer ou visualiser des fichiers,                                                                                       | \ |
- | / |    - chercher les fichiers satisfaisant certains critères,                                                                           | \ |
- | / |    - lancer ou arrêter des programmes,                                                                                               | \ |
- | / |    - etc.                                                                                                                            | \ |
- | / |                                                                                                                                      | \ |
- | / |  Durant votre aventure il vous sera demandé de vous rendre dans des lieux, d'interagir avec des personnages, et de trouver des       | \ |
- | / |  objets. Cependant, gardez à l'esprit que tous ces éléments du jeu font référence à des concepts standards : des répertoires, des    | \ |
- | / |  programmes, et des fichiers (avec un contenu qui peut être aléatoire). Ainsi, par exemple :                                         | \ |
- | / |    - "construire une hutte" signifie créer un dossier "Hutte",                                                                       | \ |
- | / |    - "mettre la pièce dans le coffre" signifie déplacer un fichier "piece" dans un répertoire "Coffre".                              | \ |
- |___|                                                                                                                                      |___|
-(_____)------------------------------------------------------------------------------------------------------------------------------------(_____)
+     _________________________________________________________________________________________________________________________________________
+    /\                                                                                                                                        \
+(O)===)><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><)==(O)
+    \/''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''/
+    (                                                                                                                                        (
+     )  Bienvenue dans GameShell !                                                                                                            )
+    (                                                                                                                                        (
+     )  Utiliser et gérer un ordinateur avec un système d'exploitation de type Unix (comme Linux, BSD ou macOS) demande l'utilisation         )
+    (   d'une interface en ligne de commande appelée "shell". Dans ce jeu vous allez apprendre à utiliser le shell au travers de diverses    (
+     )  missions impliquant des tâches habituelles comme :                                                                                    )
+    (     - créer des répertoires,                                                                                                           (
+     )    - créer, éditer ou visualiser des fichiers,                                                                                         )
+    (     - chercher les fichiers satisfaisant certains critères,                                                                            (
+     )    - lancer ou arrêter des programmes,                                                                                                 )
+    (     - etc.                                                                                                                             (
+     )                                                                                                                                        )
+    (   Durant votre aventure il vous sera demandé de vous rendre dans des lieux, d'interagir avec des personnages, et de trouver des        (
+     )  objets. Cependant, gardez à l'esprit que tous ces éléments du jeu font référence à des concepts standards : des répertoires, des      )
+    (   programmes, et des fichiers (avec un contenu qui peut être aléatoire). Ainsi, par exemple :                                          (
+     )    - "construire une hutte" signifie créer un dossier "Hutte",                                                                         )
+    (     - "mettre la pièce dans le coffre" signifie déplacer un fichier "piece" dans un répertoire "Coffre".                               (
+     )                                                                                                                                        )
+    (                                                                                                                                        (
+    /\''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''\
+(O)===)><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><)==(O)
+    \/________________________________________________________________________________________________________________________________________/
 
 
 Appuyez sur Entrée pour continuer.
@@ -441,37 +870,42 @@ Reprise de ta partie GameShell. Pour quitter : gsh exit
 [pilote] taper : gsh goal
 gsh goal
 
-  .-----------------------------------------------------------------------------------------------------------------------------------------.
- /  .-.                                                                                                                                 .-.  \
-|  /   \                                                                                                                               /   \  |
-| |\_.  |   Objectif                                                                                                                  |    /| |
-|\|  | /|   ========                                                                                                                  |\  | |/|
-| `---' |                                                                                                                             | `---' |
-|       |   Allez dans la cave du château.                                                                                            |       |
-|       |                                                                                                                             |       |
-|       |                                                                                                                             |       |
-|       |   Objectif secondaire                                                                                                       |       |
-|       |   -------------------                                                                                                       |       |
-|       |                                                                                                                             |       |
-|       |   Apprenez à faire la différence entre ``cd -`` et ``cd ..``.                                                               |       |
-|       |                                                                                                                             |       |
-|       |                                                                                                                             |       |
-|       |   Commandes utiles                                                                                                          |       |
-|       |   ================                                                                                                          |       |
-|       |                                                                                                                             |       |
-|       |   cd -                                                                                                                      |       |
-|       |     Retourne dans le lieu précédent.                                                                                        |       |
-|       |                                                                                                                             |       |
-|       |   cd ..                                                                                                                     |       |
-|       |     Se déplace dans le répertoire parent (le lieu qui se trouve "avant" le lieu actuel dans la liste donnée par ``pwd``).   |       |
-|       |                                                                                                                             |       |
-|       |   pwd                                                                                                                       |       |
-|       |     Affiche la position actuelle.                                                                                           |       |
-|       |                                                                                                                             |       |
-|       |-----------------------------------------------------------------------------------------------------------------------------|       |
-\       |                                                                                                                             |       /
- \     /                                                                                                                               \     /
-  `---'                                                                                                                                 `---'
+                                                                                                                                  .---.
+                                                                                                                                 /  .  \
+                                                                                                                                |\_/|   |
+                                                                                                                                |   |  /|
+  .-----------------------------------------------------------------------------------------------------------------------------------' |
+ /  .-.                                                                                                                                 |
+|  /   \                                                                                                                                |
+| |\_.  |   Objectif                                                                                                                    |
+|\|  | /|   ========                                                                                                                    |
+| `---' |                                                                                                                               |
+|       |   Allez dans la cave du château.                                                                                              |
+|       |                                                                                                                               |
+|       |                                                                                                                               |
+|       |   Objectif secondaire                                                                                                         |
+|       |   -------------------                                                                                                         |
+|       |                                                                                                                               |
+|       |   Apprenez à faire la différence entre ``cd -`` et ``cd ..``.                                                                 |
+|       |                                                                                                                               |
+|       |                                                                                                                               |
+|       |   Commandes utiles                                                                                                            |
+|       |   ================                                                                                                            |
+|       |                                                                                                                               |
+|       |   cd -                                                                                                                        |
+|       |     Retourne dans le lieu précédent.                                                                                          |
+|       |                                                                                                                               |
+|       |   cd ..                                                                                                                       |
+|       |     Se déplace dans le répertoire parent (le lieu qui se trouve "avant" le lieu actuel dans la liste donnée par ``pwd``).     |
+|       |                                                                                                                               |
+|       |   pwd                                                                                                                         |
+|       |     Affiche la position actuelle.                                                                                             |
+|       |                                                                                                                               |
+|       |                                                                                                                              /
+|       |-----------------------------------------------------------------------------------------------------------------------------'
+\       |                                                                                                                       
+ \     /                                                                                                                        
+  `---'                                                                                                                         
 
 
 [utilisez 'gsh help' pour obtenir une liste de commandes possibles]
@@ -485,7 +919,6 @@ exit
 
 ```text
 GNU bash, version 5.3.9(1)-release (x86_64-pc-linux-gnu)
-awk --version
 mawk 1.3.4 20260129
 44 missions réussies en utilisant le script auto.sh : 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44
 ```
@@ -501,7 +934,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   KO  Espace disque libre insuffisant : 1024 Mo (minimum 5120 Mo)
       -> Agrandis le disque de la VM (25 Go conseillés) ou libère de la place : sudo apt-get clean
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 14:18:32
+  OK  Horloge système : 2026-11-28 14:53:18
   OK  Clavier : fr
   OK  Miroir apt joignable : http://archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -521,7 +954,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
       -> Réinstalle la VM depuis l'ISO de référence indiquée dans le README.
   OK  Espace disque libre : 15851 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 14:18:31
+  OK  Horloge système : 2026-11-28 14:53:17
   OK  Clavier : fr
   OK  Miroir apt joignable : http://archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -546,7 +979,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  Système : ubuntu 26.04 amd64
   OK  Espace disque libre : 15851 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 14:19:02
+  OK  Horloge système : 2026-11-28 14:53:48
   OK  Clavier : fr
   KO  Miroir apt injoignable : http://archive.ubuntu.com/ubuntu/
       -> Vérifie le réseau de la VM (carte en NAT, câble branché), ajoute --proxy URL s'il y a un proxy, ou utilise l'ISO hors ligne.
@@ -578,7 +1011,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  Système : ubuntu 26.04 amd64
   OK  Espace disque libre : 15851 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 14:21:33
+  OK  Horloge système : 2026-11-28 14:58:33
   OK  Clavier : fr
   OK  Miroir apt joignable : http://archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -597,24 +1030,199 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  git version 2.53.0, ansible-core 2.20.1
 
 [5/8] Récupération du dépôt
-  OK  Dépôt en place dans /opt/decouverte (commit 5795862).
+  OK  Dépôt en place dans /opt/decouverte (commit b82fb25).
 
 [6/8] Configuration de la machine (quelques minutes)
-  OK  Configuration appliquée (changed=19).
+  OK  Configuration appliquée (changed=30).
 
 [7/8] Nettoyage
   OK  Fichiers temporaires supprimés, dépôt et journal réservés à root.
 
 [8/8] Vérification
-  OK  30 contrôles passés.
+  OK  50 contrôles passés.
 
 ================ BILAN ================
 OK  système
 OK  paquets
 OK  comptes
 OK  gameshell
-Ansible : localhost                  : ok=23   changed=19   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
-Commit : 5795862    Durée : 1 min 51 s
+OK  ctf
+OK  mémo
+Ansible : localhost                  : ok=35   changed=30   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+Commit : b82fb25    Durée : 2 min 0 s
 
 BILAN : OK. La machine est prête. Ferme ta session, le stagiaire ouvre la session « stagiaire ».
+```
+
+### TA-fichiers
+
+```text
+OK le mémo du dossier personnel est celui qu'affiche aide
+OK LISEZ-MOI.txt présente gameshell et mission
+         \  (oo)\_______
+            (__)\       )\/\
+                ||----w |
+                ||     ||
+ _     _                  
+| |   (_)_ __  _   ___  __
+| |   | | '_ \| | | \ \/ /
+OK commande cowsay
+OK commande sl
+OK commande cmatrix
+OK commande figlet
+OK commande lolcat
+OK commande fortune
+OK commande htop
+OK commande tree
+OK commande curl
+paquets optionnels absents : 
+```
+
+### TA-optionnel-absent
+
+```text
+Journée découverte Linux : préparation de la machine
+Journal complet : /var/log/decouverte-bootstrap.log
+
+[1/8] Contrôles préalables
+  OK  Système : ubuntu 26.04 amd64
+  OK  Espace disque libre : 15680 Mo
+  OK  Mémoire : 3910 Mo
+  OK  Horloge système : 2026-11-28 14:56:43
+  OK  Clavier : fr
+  OK  Miroir apt joignable : http://archive.ubuntu.com/ubuntu/
+  OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
+
+[2/8] Mises à jour automatiques en pause
+  OK  Aucune mise à jour en cours, dpkg est en état.
+
+[3/8] Index des paquets
+  OK  Index des paquets à jour.
+
+[4/8] Outils de base (git, ansible-core)
+  OK  git version 2.53.0, ansible-core 2.20.1
+
+[5/8] Récupération du dépôt
+  OK  Dépôt en place dans /opt/decouverte (commit b82fb25).
+
+[6/8] Configuration de la machine (quelques minutes)
+  OK  Configuration appliquée (changed=1).
+
+[7/8] Nettoyage
+  OK  Fichiers temporaires supprimés, dépôt et journal réservés à root.
+
+[8/8] Vérification
+  OK  50 contrôles passés.
+
+================ BILAN ================
+OK  système
+OK  paquets
+OK  comptes
+OK  gameshell
+OK  ctf
+OK  mémo
+!!  paquets optionnels non installés : decouverte-paquet-inexistant 
+Ansible : localhost                  : ok=34   changed=1    unreachable=0    failed=0    skipped=2    rescued=1    ignored=0   
+Commit : b82fb25    Durée : 0 min 25 s
+
+BILAN : OK. La machine est prête. Ferme ta session, le stagiaire ouvre la session « stagiaire ».
+```
+
+### TA-terminal
+
+```text
+
+  Bonjour Alex ! Bienvenue dans le terminal de ta machine Linux.
+
+  Tab           complète ce que tu es en train de taper
+  Flèche haut   rappelle la commande précédente
+  Ctrl+C        arrête une commande qui ne répond plus
+  aide          affiche le mémo des commandes
+  gameshell     lance le jeu du matin        mission   lance la chasse aux codes
+
+stagiaire@cible:~$ 
+[pilote] taper : aide
+aide
+MÉMO DES COMMANDES LINUX
+========================
+
+Se déplacer
+-----------
+  pwd                     affiche le dossier où tu te trouves
+  ls                      liste les fichiers du dossier
+  ls -l                   liste avec les détails (propriétaire, droits, taille)
+  ls -a                   liste aussi les fichiers cachés
+  cd DOSSIER              entre dans un dossier
+  cd ..                   remonte d'un cran
+  cd                      revient chez toi, dans ton dossier personnel
+
+Lire et manipuler des fichiers
+------------------------------
+  cat FICHIER             affiche le contenu d'un fichier
+  less FICHIER            affiche un long fichier page par page (q : quitter)
+  head FICHIER            affiche le début d'un fichier (tail : la fin)
+  nano FICHIER            modifie un fichier (Ctrl+O enregistre, Ctrl+X quitte)
+  mkdir NOM               crée un dossier
+  cp ORIGINAL COPIE       copie un fichier
+  mv ANCIEN NOUVEAU       déplace ou renomme un fichier
+  rm FICHIER              supprime un fichier, sans corbeille : attention !
+
+Chercher
+--------
+  find DOSSIER -name NOM  cherche un fichier par son nom
+  grep MOT FICHIER        affiche les lignes du fichier qui contiennent MOT
+  COMMANDE | grep MOT     garde seulement les lignes qui contiennent MOT
+  COMMANDE | wc -l        compte les lignes affichées par la commande
+
+Obtenir de l'aide
+-----------------
+  aide                    affiche ce mémo
+  man COMMANDE            ouvre le manuel d'une commande (q pour quitter)
+  COMMANDE --help         affiche une aide courte
+
+Raccourcis du terminal
+----------------------
+  Tab                     complète ce que tu es en train de taper
+  Flèche haut             rappelle la commande précédente
+  Ctrl+C                  arrête la commande en cours
+  Ctrl+L                  efface l'écran
+  Ctrl+Maj+C              copie le texte sélectionné dans le terminal
+  Ctrl+Maj+V              colle dans le terminal
+
+Touches utiles du clavier AZERTY
+--------------------------------
+  | (tube)                AltGr + 6
+  ~ (tilde)               AltGr + 2
+  \ (barre inversée)      AltGr + 8
+  / (barre)               Maj + la touche deux-points
+  - (tiret)               touche 6, sans Maj
+  _ (tiret bas)           touche 8, sans Maj
+  > (supérieur)           Maj + la touche < (à gauche du W)
+  * (étoile)              la touche à droite du ù
+  $ (dollar)              la touche à droite du ^
+
+La chasse aux codes
+-------------------
+  gameshell               lance le jeu du matin (gsh exit pour le quitter)
+  mission                 affiche ta mission en cours
+  indice                  donne un coup de pouce (trois par mission)
+  valider CODE            vérifie le code que tu as trouvé
+  progression             montre où tu en es
+Pour s'amuser
+-------------
+  cowsay Bonjour          une vache qui parle
+  figlet Linux            écrit en très gros
+  sl                      un train traverse l'écran
+  cmatrix                 la pluie de caractères du film Matrix (q pour quitter)
+  fortune                 une citation au hasard, en anglais
+  ls | lolcat             colorie ce qu'affiche une commande
+  htop                    les processus en direct (q pour quitter)
+  tree missions           dessine les dossiers en arbre
+
+Ce mémo est aussi dans le fichier memo-commandes.txt de ton dossier personnel.
+
+[pilote] taper : exit
+exit
+stagiaire@cible:~$ exit
+exit
 ```

@@ -1,0 +1,11 @@
+# Reprise dans un terminal de taille ordinaire : l'énoncé, trop long pour
+# l'écran, s'arrête en bas de page ; la touche q rend la main.
+jusqu'a 40 Entrée pour continuer|mission [0-9]+\] \$
+touche entree
+jusqu'a 15 mission 2\] \$
+taper gsh goal
+jusqu'a 15 barre d'espace
+touche q
+jusqu'a 15 mission 2\] \$
+taper gsh exit
+attendre 8

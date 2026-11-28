@@ -1,0 +1,9 @@
+Entre dans le dossier : cd missions/01-cachette
+Regarde ce qu'il contient avec ls, puis avec ls -a. Vois-tu la différence ?
+---
+ls -a montre en plus des fichiers dont le nom commence par un point.
+Lis-les un par un avec cat. Exemple : cat .brouillon
+---
+Tape exactement ces deux commandes :
+    cd
+    cat missions/01-cachette/.tresor.txt

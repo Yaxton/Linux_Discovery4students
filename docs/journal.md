@@ -48,3 +48,39 @@ shellcheck 0.11.0, ansible-core 2.20.1 (la même version que sur la cible), ansi
 - **Portée** : aucune exécution sur la cible, le cycle n'a jamais dépassé T10. Sur la cible, le même défaut aurait fait exécuter par root, à chaque bootstrap, les scripts du dépôt avec l'argument `--list`.
 - **Correctif** : plus de ligne `inventory` dans `ansible.cfg`, l'inventaire est passé par `-i localhost,` (bootstrap et tests).
 - **Garde-fous ajoutés** : `tests/run-all.sh` refuse tout argument inconnu, refuse de se relancer lui-même et ne tourne qu'en un exemplaire ; chaque outil de T10 a un délai maximal ; T10 contrôle que `ansible.cfg` ne fixe aucun inventaire avant de lancer Ansible.
+
+## 28 novembre 2026 : lots 1 à 5 de P0
+
+### GameShell (lot 2)
+
+- **Version** : v0.6.0, la dernière version étiquetée (18 novembre 2024), plutôt que l'archive « latest » qui change sans prévenir. Fichier copié tel quel dans `third_party/gameshell/`, empreinte contrôlée par `decouverte-admin verifier`.
+- **Langue** : l'option `-L fr` n'est pas utilisable. L'archive lance toujours son script interne avec l'option de reprise, et celui-ci répond alors à `-L` par un avertissement et une attente de la touche Entrée. La commande `gameshell` règle donc la langue par l'environnement (`LANGUAGE=fr`), ce que GameShell prévoit.
+- **Sauvegarde** : à la sortie (`gsh exit`, fermeture de la fenêtre) et après chaque mission validée, GameShell écrit `gameshell-save.sh` à côté de l'archive. Relancer l'archive d'origine quand une sauvegarde existe pose une question en anglais : la commande `gameshell` lance donc directement la sauvegarde. Après une coupure brutale, GameShell laisse son dossier de travail et en créerait un de plus à chaque lancement : la commande retire ce reste s'il n'appartient à aucun jeu en cours.
+- **Écart avec la section 7.2 (liste des dépendances du README amont)** : `gcc` et `libc6-dev` sont installés en plus. Sans compilateur C, les missions sur les processus (29 à 31) utilisent un script de secours qui ne fonctionne pas sur la cible : la suite de vérification amont s'arrête à la mission 30 (« Vous n'avez pas testé le signal TERM »). Avec `gcc`, les 44 missions passent. Coût : 19 paquets, 48 Mo.
+- **Test étendu** : en plus du test demandé (français, mission 1, sortie, reprise), le cycle rejoue sur la cible la vérification du projet amont, qui résout chaque mission avec sa solution automatique. Elle a besoin des sources de GameShell (la solution automatique n'est pas dans l'archive publiée) et d'un affichage virtuel pour la mission qui ouvre une fenêtre : le test les récupère et installe `xvfb` sur la cible, juste avant une remise à zéro.
+- **Affichage page par page** : un énoncé plus long que la fenêtre s'arrête en bas d'écran (« Appuyer sur la barre d'espace pour continuer, 'q' pour quitter »). Dans la fenêtre par défaut du terminal (24 lignes), c'est le cas de presque tous les énoncés. À dire au stagiaire en début de matinée.
+
+### Chasse aux codes (lots 3 et 4)
+
+- **Un niveau est un dossier** `ctf/niveaux/NN-nom/` : `niveau.conf` (nom), `mission.txt`, `indices.txt` (trois indices séparés par `---`), `secret.conf` (type de réponse, emplacements où le code a le droit d'apparaître), `installer.sh`, `verifier.sh`, et au besoin `sudoers`. Le moteur (`decouverte-ctf`, réservé à root) ne connaît aucun niveau en particulier.
+- **Les codes ne passent jamais par un argument de commande** : ils sont tirés et posés par le moteur, transmis aux scripts de niveau par l'environnement, et les services (balise, espion) les lisent chez root au démarrage. Ni Ansible, ni une unité systemd, ni un script ne les contient.
+- **Étape du solveur** : ce sont les commandes de l'indice 3 elles-mêmes (les lignes en retrait de quatre espaces). `tests/solve.sh` les extrait du fichier d'indices installé sur la cible et les exécute telles quelles : un indice et le solveur ne peuvent pas diverger.
+- **Chemins relatifs au dossier personnel** dans les énoncés (`cd`, puis `missions/01-cachette`), pour ne pas demander le tilde, qui se tape avec AltGr. Le tube est introduit à la mission 4 avec sa combinaison de touches.
+- **Mission 2** : l'indice 3 donne `cat $(find missions/02-labyrinthe -name tresor.txt)`. L'emplacement du fichier est tiré au hasard, une commande exacte ne peut donc pas contenir son chemin.
+- **Missions 3 et 4** : un seul journal, posé par le niveau 3, qui dépend du code du niveau 4 (le nombre de lignes `ERREUR`).
+- **Mission 6** : le code est écrit par `ExecStartPre`, pour qu'il soit lisible dès que `systemctl start` rend la main.
+- **Mission 7** : le lanceur, réservé à root, lit le code puis abandonne ses droits (`setpriv`) au profit d'un compte `espion` ; le code n'existe que dans la ligne de commande du processus.
+- **`valider`** : accepte des espaces à la place des tirets, marque une pause d'une seconde après un mauvais code.
+- **Remise en place** : `decouverte-ctf installer` (appelé par chaque bootstrap) repose un niveau dont le contrôle échoue, sans changer les codes. `decouverte-admin reset` tire de nouveaux codes et efface la progression.
+- **sudo-rs** : une règle `NOPASSWD` sur `/usr/bin/cat` avec son argument exact fonctionne, bien que `cat` soit un lien vers la réécriture en Rust. Un refus s'affiche en anglais (« I'm sorry stagiaire. I'm afraid I can't do that »).
+
+### Mémo, accueil, gadgets (lot 5)
+
+- **Source unique du mémo** : `roles/memo/memo.source`. `tools/build-memo.py` en tire le texte installé chez le stagiaire, le Markdown et la page HTML imprimable. Le contrôle de qualité refuse un fichier généré qui ne correspond plus à la source.
+- **Touches AZERTY du mémo** : relevées dans la définition de la disposition `fr` de la cible, pas de mémoire.
+- **Rôle `gadgets`** : il porte les paquets optionnels (la spec les rangeait avec le mémo). `manpages-fr` s'y ajoute, pour que `man` réponde en français.
+
+### Banc de test
+
+- **Session du stagiaire** : les tests prennent son identité par `su -`, qui donne le même environnement qu'une vraie ouverture de session. `sudo -i` retire `/usr/games` du `PATH` et cachait donc quatre gadgets.
+- **Faux pas corrigés en route** : le solveur exportait `COLUMNS=80`, ce qui faisait couper la sortie de `ps` même derrière un tube, alors qu'un vrai terminal n'exporte pas cette variable (un test rejoue désormais la mission 7 dans un vrai pseudo-terminal de 80 colonnes) ; les scripts déposés dans `/tmp` disparaissent au redémarrage ; `fileglob` d'Ansible n'accepte pas de joker dans un nom de dossier, d'où un fichier sudoers vide au premier essai (détecté par `verifier`).

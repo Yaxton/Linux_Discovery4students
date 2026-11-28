@@ -42,8 +42,12 @@ fi
 . "$RACINE/tests/t01-bootstrap.sh"
 # shellcheck source=tests/t06-gameshell.sh
 . "$RACINE/tests/t06-gameshell.sh"
+# shellcheck source=tests/t03-ctf.sh
+. "$RACINE/tests/t03-ctf.sh"
+# shellcheck source=tests/ta-accueil.sh
+. "$RACINE/tests/ta-accueil.sh"
 
-TESTS="${TESTS:-T10 T9 T1 T2 T6}"
+TESTS="${TESTS:-T10 T9 T1 T2 T3 T5 T6 TA}"
 DEBUT_CYCLE=$(date +%s)
 MEDIA_INFO="non relevé"
 
@@ -105,6 +109,8 @@ ecrire_rapport() {
     fi
 }
 
+# Appelée par le piège EXIT posé dans derouler.
+# shellcheck disable=SC2329
 terminer() {
     local code=$?
     trap - EXIT
@@ -112,54 +118,75 @@ terminer() {
     exit "$code"
 }
 
-mkdir -p "$SORTIES"
-: >"$RESULTATS"
-trap terminer EXIT
-ARBRE_PROPRE=inconnu
+# Tout le déroulé est dans une fonction : bash a ainsi lu ce fichier en entier
+# avant de commencer, et le modifier pendant un cycle ne le fait pas dérailler.
+derouler() {
+    mkdir -p "$SORTIES"
+    : >"$RESULTATS"
+    trap terminer EXIT
+    ARBRE_PROPRE=inconnu
 
-if demande T10; then
-    t10_qualite
-fi
+    if demande T10; then
+        t10_qualite
+    fi
 
-if demande T9 || demande T1 || demande T2 || demande T6; then
-    servir_demarrer
-    echo "Arbre servi à la cible : commit de test $COMMIT_TEST (identique à HEAD : $ARBRE_PROPRE)"
-fi
+    if demande T9 || demande T1 || demande T2 || demande T3 || demande T5 || demande T6 || demande TA; then
+        servir_demarrer
+        echo "Arbre servi à la cible : commit de test $COMMIT_TEST (identique à HEAD : $ARBRE_PROPRE)"
+    fi
 
-if demande T9; then
-    remise_a_zero
-    MEDIA_INFO=$(cible 'cat /var/log/installer/media-info 2>/dev/null' || echo "absent")
-    t9_prealables
-fi
-
-if demande T1; then
-    if ! demande T9; then
+    if demande T9; then
         remise_a_zero
         MEDIA_INFO=$(cible 'cat /var/log/installer/media-info 2>/dev/null' || echo "absent")
+        t9_prealables
     fi
-    t1_bootstrap || true
-fi
 
-if demande T2; then
-    t2_second_passage
-fi
+    if demande T1; then
+        if ! demande T9; then
+            remise_a_zero
+            MEDIA_INFO=$(cible 'cat /var/log/installer/media-info 2>/dev/null' || echo "absent")
+        fi
+        t1_bootstrap || true
+    fi
 
-# Les tests suivants supposent une cible déjà préparée par T1.
-if demande T6; then
-    t6_gameshell
-    t6_gameshell_etendu
-fi
+    if demande T2; then
+        t2_second_passage
+    fi
 
-if demande T9; then
-    remise_a_zero
-    t9_verrou
-fi
+    # Les tests suivants supposent une cible déjà préparée par T1.
+    # T3 enchaîne lui-même T4 (étanchéité), avant puis après la résolution.
+    if demande T3; then
+        t3_ctf
+    fi
 
-ecrire_rapport
-titre "Bilan du cycle"
-column -t -s $'\t' "$RESULTATS" || cat "$RESULTATS"
-if grep -q $'\tKO\t' "$RESULTATS"; then
-    echo "CYCLE : KO"
-    exit 1
-fi
-echo "CYCLE : OK"
+    if demande T5; then
+        t5_reboot_reset
+    fi
+
+    if demande TA; then
+        ta_accueil
+        ta_optionnel_absent
+    fi
+
+    if demande T6; then
+        t6_gameshell
+        t6_gameshell_etendu
+    fi
+
+    if demande T9; then
+        remise_a_zero
+        t9_verrou
+    fi
+
+    ecrire_rapport
+    titre "Bilan du cycle"
+    column -t -s $'\t' "$RESULTATS" || cat "$RESULTATS"
+    if grep -q $'\tKO\t' "$RESULTATS"; then
+        echo "CYCLE : KO"
+        exit 1
+    fi
+    echo "CYCLE : OK"
+}
+
+derouler
+exit $?

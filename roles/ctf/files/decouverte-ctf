@@ -1,0 +1,354 @@
+#!/usr/bin/env bash
+# decouverte-ctf : moteur du CTF côté root. Tire les codes, calcule leurs
+# empreintes, publie les énoncés et met en place le matériel de chaque niveau.
+#
+# Un niveau est un dossier ctf/niveaux/NN-nom/ du dépôt :
+#   niveau.conf    public : NOM
+#   mission.txt    public : l'énoncé (6 lignes au plus)
+#   indices.txt    public : trois indices séparés par une ligne « --- »
+#   secret.conf    root   : TYPE_REPONSE (mots, nombre, fixe), bornes, dépendances,
+#                           emplacements où le code a le droit d'apparaître
+#   installer.sh   root   : met en place le matériel du niveau, depuis zéro
+#   verifier.sh    root   : rend 0 si ce matériel est en place
+#   sudoers        root   : règles sudo du niveau (facultatif)
+# Les scripts reçoivent NIVEAU, NIVEAU_DIR, CODE, COMPTE, MAISON et DECOUVERTE_CTF
+# dans leur environnement. Un code ne doit jamais passer par un argument de
+# commande : la ligne de commande d'un processus est lisible par tous.
+set -Eeuo pipefail
+umask 077
+
+SOURCE=/opt/decouverte/ctf
+PUBLIC=/usr/local/share/decouverte
+ETAT=/var/lib/decouverte
+SECRETS="$ETAT/secrets"
+CODES="$SECRETS/codes"
+POSES="$SECRETS/poses"
+EMPREINTES="$ETAT/empreintes"
+COMPTE=stagiaire
+if [[ -r /etc/decouverte/decouverte.conf ]]; then
+    # shellcheck source=/dev/null
+    . /etc/decouverte/decouverte.conf
+fi
+MAISON=""
+MODIFIE=non
+
+usage() {
+    cat <<'EOF'
+Usage : decouverte-ctf <commande>   (réservé à root)
+
+  installer        tire les codes manquants, met en place ce qui manque ou a été abîmé
+  reinitialiser    nouveaux codes, matériel refait, progression à zéro
+  lister           affiche les niveaux
+  code N           affiche le code du niveau N
+  codes-secrets    affiche « N code » pour chaque niveau dont le code est secret
+  verifier N       rend 0 si le niveau N est en place et cohérent
+  emplacements N [apres]   endroits où le code du niveau N a le droit d'apparaître
+EOF
+}
+
+dossiers_niveaux() {
+    local dossier
+    for dossier in "$SOURCE"/niveaux/[0-9][0-9]-*/; do
+        if [[ -f $dossier/niveau.conf ]]; then
+            printf '%s\n' "${dossier%/}"
+        fi
+    done
+}
+
+numero_de() {
+    local nom
+    nom=$(basename "$1")
+    printf '%d' "$((10#${nom%%-*}))"
+}
+
+# dossier_du_niveau N
+dossier_du_niveau() {
+    local dossier
+    while read -r dossier; do
+        if [[ $(numero_de "$dossier") == "$1" ]]; then
+            printf '%s\n' "$dossier"
+            return 0
+        fi
+    done < <(dossiers_niveaux)
+    echo "Niveau inconnu : $1" >&2
+    return 1
+}
+
+# champ_secret DOSSIER CHAMP : valeur d'un champ de secret.conf.
+champ_secret() {
+    [[ -f $1/secret.conf ]] || return 0
+    # shellcheck source=/dev/null
+    (. "$1/secret.conf" && printf '%s' "${!2:-}")
+}
+
+code_du_niveau() {
+    [[ -r $CODES ]] || return 0
+    awk -v numero="$1" '$1 == numero { print $2; exit }' "$CODES"
+}
+
+tirer_code() {
+    local type
+    type=$(champ_secret "$1" TYPE_REPONSE)
+    case "${type:-mots}" in
+        fixe) champ_secret "$1" CODE_FIXE ;;
+        nombre) shuf -i "$(champ_secret "$1" NOMBRE_MIN)-$(champ_secret "$1" NOMBRE_MAX)" -n 1 ;;
+        mots) shuf -n 3 "$SOURCE/mots.txt" | paste -sd- ;;
+        *)
+            echo "TYPE_REPONSE inconnu dans $1 : $type" >&2
+            return 1
+            ;;
+    esac
+}
+
+generer_codes() {
+    local dossier numero code essais
+    install -d -m 0700 "$SECRETS" "$POSES"
+    if [[ ! -e $CODES ]]; then
+        : >"$CODES"
+    fi
+    chmod 0600 "$CODES"
+    while read -r dossier; do
+        numero=$(numero_de "$dossier")
+        [[ -z $(code_du_niveau "$numero") ]] || continue
+        essais=0
+        while :; do
+            code=$(tirer_code "$dossier")
+            [[ $code =~ ^[a-z0-9-]{1,60}$ ]] || {
+                echo "Code refusé pour le niveau $numero." >&2
+                return 1
+            }
+            # Chaque code doit être différent de tous les autres.
+            if ! awk -v code="$code" '$2 == code { trouve = 1 } END { exit !trouve }' "$CODES"; then
+                break
+            fi
+            essais=$((essais + 1))
+            ((essais < 50)) || {
+                echo "Impossible de tirer un code neuf pour le niveau $numero." >&2
+                return 1
+            }
+        done
+        printf '%s %s\n' "$numero" "$code" >>"$CODES"
+        MODIFIE=oui
+    done < <(dossiers_niveaux)
+}
+
+ecrire_empreintes() {
+    local numero code sel temporaire
+    temporaire=$(mktemp "$SECRETS/empreintes.XXXXXX")
+    while read -r numero code; do
+        sel=""
+        if [[ -r $EMPREINTES ]]; then
+            sel=$(awk -F: -v numero="$numero" '$1 == numero { print $2; exit }' "$EMPREINTES")
+        fi
+        if [[ -z $sel ]]; then
+            sel=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')
+        fi
+        printf '%s:%s:%s\n' "$numero" "$sel" "$(printf '%s:%s:%s' "$sel" "$numero" "$code" | sha256sum | cut -d' ' -f1)"
+    done <"$CODES" >"$temporaire"
+    if ! cmp -s "$temporaire" "$EMPREINTES"; then
+        install -m 0644 -o root -g root "$temporaire" "$EMPREINTES"
+        MODIFIE=oui
+    fi
+    rm -f "$temporaire"
+}
+
+# publier_fichier SOURCE DESTINATION : copie lisible par tous, si elle a changé.
+publier_fichier() {
+    if ! cmp -s "$1" "$2"; then
+        install -m 0644 -o root -g root "$1" "$2"
+        MODIFIE=oui
+    fi
+}
+
+publier() {
+    local dossier nom fichier
+    install -d -m 0755 "$PUBLIC" "$PUBLIC/niveaux"
+    while read -r dossier; do
+        nom=$(basename "$dossier")
+        install -d -m 0755 "$PUBLIC/niveaux/$nom"
+        for fichier in niveau.conf mission.txt indices.txt; do
+            publier_fichier "$dossier/$fichier" "$PUBLIC/niveaux/$nom/$fichier"
+        done
+    done < <(dossiers_niveaux)
+    # Niveaux disparus du dépôt.
+    for dossier in "$PUBLIC"/niveaux/*/; do
+        [[ -d $dossier ]] || continue
+        nom=$(basename "$dossier")
+        if [[ ! -d $SOURCE/niveaux/$nom ]]; then
+            rm -rf "${PUBLIC:?}/niveaux/$nom"
+            MODIFIE=oui
+        fi
+    done
+    publier_fichier "$SOURCE/diplome.txt" "$PUBLIC/diplome.txt"
+}
+
+# lancer_script DOSSIER SCRIPT : exécute un script de niveau avec son contexte.
+lancer_script() {
+    local dossier="$1" numero
+    [[ -f $dossier/$2 ]] || return 0
+    numero=$(numero_de "$dossier")
+    (
+        export NIVEAU="$numero" NIVEAU_DIR="$dossier" COMPTE MAISON
+        CODE=$(code_du_niveau "$numero")
+        export CODE
+        export DECOUVERTE_CTF=/usr/local/sbin/decouverte-ctf
+        cd /
+        bash "$dossier/$2"
+    )
+}
+
+# Empreinte de tout ce dont dépend le matériel d'un niveau : s'il change, on le refait.
+signature() {
+    local dossier="$1" dependance
+    {
+        code_du_niveau "$(numero_de "$dossier")"
+        for dependance in $(champ_secret "$dossier" DEPEND_DES_NIVEAUX); do
+            code_du_niveau "$dependance"
+        done
+        cat "$dossier/installer.sh" "$dossier/secret.conf" 2>/dev/null || true
+        printf '%s\n' "$COMPTE" "$MAISON"
+    } | sha256sum | cut -d' ' -f1
+}
+
+poser_niveaux() {
+    local dossier marque attendue
+    install -d -m 0700 "$POSES"
+    while read -r dossier; do
+        marque="$POSES/$(printf '%02d' "$(numero_de "$dossier")")"
+        attendue=$(signature "$dossier")
+        # Rien à faire si le niveau a déjà été posé avec ces codes et ce script,
+        # et que son matériel est toujours là (le stagiaire a pu l'abîmer).
+        if [[ -r $marque && $(<"$marque") == "$attendue" ]] \
+            && lancer_script "$dossier" verifier.sh >/dev/null 2>&1; then
+            continue
+        fi
+        lancer_script "$dossier" installer.sh
+        printf '%s\n' "$attendue" >"$marque"
+        MODIFIE=oui
+    done < <(dossiers_niveaux)
+}
+
+# La progression appartient au stagiaire. On ne crée que ce qui manque.
+preparer_progression() {
+    local fichier
+    install -d -m 0755 -o "$COMPTE" -g "$COMPTE" "$ETAT/etat"
+    for fichier in niveau indices; do
+        if [[ ! -e $ETAT/etat/$fichier ]]; then
+            printf '0\n' >"$ETAT/etat/$fichier"
+            MODIFIE=oui
+        fi
+    done
+    if [[ ! -e $ETAT/etat/journal ]]; then
+        : >"$ETAT/etat/journal"
+        MODIFIE=oui
+    fi
+    chown "$COMPTE:$COMPTE" "$ETAT/etat/niveau" "$ETAT/etat/indices" "$ETAT/etat/journal"
+    chmod 0644 "$ETAT/etat/niveau" "$ETAT/etat/indices" "$ETAT/etat/journal"
+}
+
+commande_installer() {
+    generer_codes
+    ecrire_empreintes
+    publier
+    poser_niveaux
+    preparer_progression
+    if [[ $MODIFIE == oui ]]; then
+        echo MODIFIE
+    else
+        echo INCHANGE
+    fi
+}
+
+commande_reinitialiser() {
+    rm -f "$CODES" "$EMPREINTES"
+    rm -rf "$POSES"
+    rm -f "$ETAT/etat/niveau" "$ETAT/etat/indices" "$ETAT/etat/journal"
+    commande_installer
+}
+
+commande_verifier() {
+    local dossier numero code sel attendue
+    dossier=$(dossier_du_niveau "$1")
+    numero=$(numero_de "$dossier")
+    code=$(code_du_niveau "$numero")
+    [[ -n $code ]] || return 1
+    [[ -s $PUBLIC/niveaux/$(basename "$dossier")/mission.txt ]] || return 1
+    [[ -s $PUBLIC/niveaux/$(basename "$dossier")/indices.txt ]] || return 1
+    # L'empreinte publique doit correspondre au code gardé chez root.
+    sel=$(awk -F: -v numero="$numero" '$1 == numero { print $2; exit }' "$EMPREINTES")
+    attendue=$(awk -F: -v numero="$numero" '$1 == numero { print $3; exit }' "$EMPREINTES")
+    [[ -n $sel && $(printf '%s:%s:%s' "$sel" "$numero" "$code" | sha256sum | cut -d' ' -f1) == "$attendue" ]] || return 1
+    lancer_script "$dossier" verifier.sh >/dev/null 2>&1
+}
+
+commande_emplacements() {
+    local dossier champ=EMPLACEMENTS_DU_CODE valeur
+    dossier=$(dossier_du_niveau "$1")
+    if [[ ${2:-} == apres ]]; then
+        champ=EMPLACEMENTS_APRES_RESOLUTION
+    fi
+    for valeur in $(champ_secret "$dossier" "$champ"); do
+        printf '%s\n' "$valeur"
+    done
+}
+
+exiger_numero() {
+    [[ ${1:-} =~ ^[0-9]{1,2}$ ]] || {
+        echo "Numéro de niveau attendu." >&2
+        exit 2
+    }
+}
+
+principal() {
+    if ((EUID != 0)); then
+        echo "decouverte-ctf est réservé à root." >&2
+        exit 2
+    fi
+    if [[ ! -d $SOURCE/niveaux ]]; then
+        echo "Niveaux introuvables dans $SOURCE." >&2
+        exit 1
+    fi
+    MAISON=$(getent passwd "$COMPTE" | cut -d: -f6)
+    if [[ -z $MAISON || ! -d $MAISON ]]; then
+        echo "Compte $COMPTE introuvable." >&2
+        exit 1
+    fi
+    local dossier
+    case "${1:-}" in
+        installer) commande_installer ;;
+        reinitialiser) commande_reinitialiser ;;
+        lister)
+            while read -r dossier; do
+                printf '%s %s\n' "$(numero_de "$dossier")" "$(basename "$dossier")"
+            done < <(dossiers_niveaux)
+            ;;
+        code)
+            exiger_numero "${2:-}"
+            code_du_niveau "$((10#$2))"
+            ;;
+        codes-secrets)
+            # Ni le code d'entraînement (public) ni les réponses chiffrées.
+            local type
+            while read -r dossier; do
+                type=$(champ_secret "$dossier" TYPE_REPONSE)
+                if [[ ${type:-mots} == mots ]]; then
+                    printf '%s %s\n' "$(numero_de "$dossier")" "$(code_du_niveau "$(numero_de "$dossier")")"
+                fi
+            done < <(dossiers_niveaux)
+            ;;
+        verifier)
+            exiger_numero "${2:-}"
+            commande_verifier "$((10#$2))"
+            ;;
+        emplacements)
+            exiger_numero "${2:-}"
+            commande_emplacements "$((10#$2))" "${3:-}"
+            ;;
+        *)
+            usage >&2
+            exit 2
+            ;;
+    esac
+}
+
+principal "$@"

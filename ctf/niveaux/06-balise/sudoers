@@ -1,0 +1,2 @@
+# Niveau 6, Balise : démarrage du service balise, et de lui seul.
+@COMPTE@ ALL=(root) NOPASSWD: /usr/bin/systemctl start balise, /usr/bin/systemctl start balise.service

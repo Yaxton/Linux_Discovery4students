@@ -1,0 +1,8 @@
+Tape ps aux pour voir la liste complète. Chaque ligne est un processus.
+Tout à droite de chaque ligne, tu lis la commande qui l'a lancé.
+---
+Pour ne garder que les bonnes lignes : ps aux | grep espion
+Le code se trouve à la fin d'une des lignes, après le signe égal.
+---
+Tape exactement :
+    ps aux | grep espion

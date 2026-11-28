@@ -13,7 +13,7 @@ Ce document est la source de vérité du projet. Il décrit ce que le dépôt do
 
 | Paramètre | Valeur par défaut |
 |---|---|
-| OS cible | Ubuntu 24.04 LTS amd64 (noble) avec environnement de bureau. Une seule ISO, figée : nom de fichier et SHA256 consignés dans le README |
+| OS cible | Ubuntu 26.04 LTS amd64 (resolute) avec environnement de bureau. Une seule ISO, figée : nom de fichier et SHA256 consignés dans le README. Version initialement prévue : 24.04 (noble) ; changement décidé par Mathieu le 27 novembre 2026, voir `docs/journal.md` pour les autres écarts validés |
 | Bureau | Xubuntu recommandé (fluide en VM sans accélération 3D), Ubuntu Desktop accepté. Le provisioning ne dépend pas du bureau |
 | Hyperviseur du jour J | Inconnu (VirtualBox, VMware ou Hyper-V). Le provisioning ne dépend pas de l'hyperviseur : pas d'additions invité, pas de dossier partagé, pas de passthrough USB |
 | Gabarit de VM | 2 vCPU, 4 Go de RAM, 25 Go de disque, une carte réseau en NAT |

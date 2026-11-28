@@ -1,0 +1,18 @@
+
+    +================================================================+
+    |                                                                |
+    |        D I P L O M E   D E   C H A S S E U R   D E   C O D E S |
+    |                                                                |
+    |    Les 8 codes de l'ancien administrateur ont été retrouvés    |
+    |    par : @PRENOM@
+    |                                                                |
+    |    Fichiers cachés, recherche, journaux, tubes, droits,        |
+    |    services, processus, web : tu connais maintenant les        |
+    |    outils de tous les jours d'un administrateur Linux.         |
+    |                                                                |
+    +================================================================+
+
+    Bravo ! Appelle ton tuteur et montre-lui cet écran.
+    Il va te donner le grade d'administrateur pour la suite de la journée,
+    avec la commande : sudo decouverte-admin promouvoir
+
