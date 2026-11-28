@@ -61,7 +61,7 @@ Avec du réseau, l'installeur applique de lui-même les mises à jour et install
 Ouvre un terminal avec Ctrl+Alt+T (ou par le menu en haut à gauche, « Émulateur de terminal ») et tape la commande, en remplaçant le prénom :
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/main/bootstrap.sh | sudo bash -s -- --prenom Alex
+wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v1/bootstrap.sh | sudo bash -s -- --prenom Alex
 ```
 
 - Le tube `|` se tape avec AltGr et 6.

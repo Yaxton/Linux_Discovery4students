@@ -35,7 +35,7 @@ Le bootstrap refuse toute autre version du système.
 2. Ouvrir un terminal dans ta session et lancer une seule commande, en remplaçant le prénom :
 
    ```sh
-   wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/main/bootstrap.sh | sudo bash -s -- --prenom Alex
+   wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v1/bootstrap.sh | sudo bash -s -- --prenom Alex
    ```
 
 3. Attendre le bilan. S'il est vert (`BILAN : OK`), fermer ta session : sur l'écran de connexion, le stagiaire choisit son prénom, mot de passe `linux`.

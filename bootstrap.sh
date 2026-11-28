@@ -2,7 +2,7 @@
 # bootstrap.sh : prépare en une commande une VM pour la journée découverte Linux.
 #
 # En ligne, dans un terminal de la session admin :
-#   wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/main/bootstrap.sh | sudo bash -s -- --prenom Alex
+#   wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v1/bootstrap.sh | sudo bash -s -- --prenom Alex
 #
 # Options : --prenom PRENOM, --mot-de-passe MOT, --proxy URL, --aide.
 # Variables : DECOUVERTE_REPO_URL et DECOUVERTE_REF (dépôt et référence git à utiliser).
@@ -13,7 +13,7 @@ set -Eeuo pipefail
 
 principal() {
     DEPOT_URL="${DECOUVERTE_REPO_URL:-https://github.com/Yaxton/Linux_Discovery4students.git}"
-    DEPOT_REF="${DECOUVERTE_REF:-main}"
+    DEPOT_REF="${DECOUVERTE_REF:-v1}"
     OS_ID_ATTENDU=ubuntu
     OS_VERSION_ATTENDUE=26.04
     ARCH_ATTENDUE=amd64

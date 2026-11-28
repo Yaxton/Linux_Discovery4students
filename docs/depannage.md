@@ -23,7 +23,7 @@ Les corrections des sections 1, 2 et 4 à 6 ont été essayées sur la VM de tes
 **Correction** : relance sans le `q` pour lire l'erreur de `wget`.
 
 ```sh
-wget -O- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/main/bootstrap.sh | sudo bash -s -- --prenom Alex
+wget -O- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v1/bootstrap.sh | sudo bash -s -- --prenom Alex
 ```
 
 ## 2. Verrou dpkg : une mise à jour automatique tourne
@@ -47,7 +47,7 @@ En dernier recours, redémarre la VM et relance le bootstrap.
 **Correction** : donne le proxy à `wget` et au bootstrap. `sudo` ne transmet pas les variables de proxy : l'option `--proxy` est nécessaire.
 
 ```sh
-https_proxy=http://PROXY:PORT wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/main/bootstrap.sh | sudo bash -s -- --proxy http://PROXY:PORT --prenom Alex
+https_proxy=http://PROXY:PORT wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v1/bootstrap.sh | sudo bash -s -- --proxy http://PROXY:PORT --prenom Alex
 ```
 
 Le proxy ne sert que pendant le bootstrap : rien n'est écrit dans la configuration de la machine.
