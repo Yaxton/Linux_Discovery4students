@@ -108,6 +108,8 @@ EOF
         cible "$outils"'; echo "écran avant correction : $(disposition_ecran)"'
         # shellcheck disable=SC2016
         cible "python3 $DOSSIER_TESTS/pilote-pty.py \"\$HOME\" $DOSSIER_TESTS/clavier.scenario -- bash" || echo "pilote : code $?"
+        # La sortie du pilote s'arrête sur une invite, sans retour à la ligne.
+        echo
         # shellcheck disable=SC2016
         cible "$outils"'; sleep 2; echo "fichier après correction : $(grep -E "^XKB(LAYOUT|VARIANT)=" /etc/default/keyboard | paste -sd" ")"; echo "écran après correction : $(disposition_ecran)"'
     } >"$sortie" 2>&1 || true

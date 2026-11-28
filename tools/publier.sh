@@ -80,6 +80,10 @@ verifier() {
     tests_complets=$(sed -n 's/^TESTS_CONNUS="\(.*\)"$/\1/p' tests/run-all.sh)
     [[ -n $tests_complets ]] || echec "Liste des tests introuvable dans tests/run-all.sh."
     [[ -f docs/rapport-tests.md ]] || echec "docs/rapport-tests.md manque."
+    # Un rapport par base de test : tous ceux que le README cite doivent être là.
+    while read -r rapport; do
+        [[ -f $rapport ]] || echec "$rapport, cité par le README, manque : joue le cycle --publier de cette base."
+    done < <(grep -o 'docs/rapport-tests[a-z-]*\.md' README.md | sort -u)
     for rapport in docs/rapport-tests*.md; do
         grep -q '^| Résultat | [0-9]* OK, 0 KO |$' "$rapport" || echec "$rapport n'est pas un rapport sans KO."
         grep -qxF "| Tests demandés | $tests_complets |" "$rapport" || echec "$rapport ne vient pas d'un cycle complet."

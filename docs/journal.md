@@ -162,7 +162,11 @@ Mêmes trois angles : 15 constats, 14 confirmés, 1 rejeté, presque tous mineur
 - **Test de la remise à zéro** : il ne prouvait plus rien, la partie étant déjà à zéro. Il entame maintenant une partie avant de la remettre à zéro.
 - **Constat rejeté** : le lien piégé vers `/etc/shadow` ne prouvait rien de plus que les autres. Il pointe désormais vers un dossier de root, et l'empreinte de l'état de root couvre aussi le fichier du coffre.
 
-Les relectures successives ont rendu 28, 37, 21 puis 15 constats, de moins en moins graves : la dernière ne touche plus le parcours du stagiaire.
+### Cinquième relecture, courte (les corrections de la quatrième)
+
+Deux angles : 3 constats distincts, tous confirmés et corrigés. Un contrôle ajouté à TA échouait à tort (retour à la ligne manquant dans sa sortie : la série de cycles s'est arrêtée dessus, la commande testée, elle, marchait). `tools/publier.sh verifier` exige maintenant tous les rapports que le README cite, un par base de test. Et `decouverte-admin clavier`, lancée depuis un shell de root, donne la seule commande qui marche alors (`passwd TON_COMPTE`), sans chercher à deviner le compte du tuteur.
+
+Les relectures successives ont rendu 28, 37, 21, 15 puis 3 constats, de moins en moins graves : les deux dernières ne touchent plus le parcours du stagiaire.
 
 ### Publication par étiquette
 

@@ -188,7 +188,10 @@ commande_clavier() {
     echo "    ne donnent plus les mêmes caractères. Choisis-le de nouveau maintenant"
     echo "    (si tu viens de le faire, redonne le même)."
     if [[ -z $compte || $compte == root ]] || ! id "$compte" >/dev/null 2>&1; then
-        echo "    Tape tout de suite : passwd, sous ton compte."
+        # Shell de root : on ne sait pas quel compte est celui du tuteur (le
+        # deviner risquerait de changer le mot de passe d'un autre). « passwd »
+        # tout court demanderait l'ancien mot de passe, devenu intapable.
+        echo "    Tape tout de suite, ici même : passwd TON_COMPTE   (le nom de ton compte)"
         return 0
     fi
     if [[ ! -t 0 ]]; then
