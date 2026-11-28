@@ -4,16 +4,16 @@ Rapport écrit par `tests/run-all.sh`. Toutes les sorties ci-dessous sont réell
 
 | | |
 |---|---|
-| Date | 2026-11-28 19:27:59 CET |
+| Date | 2026-11-28 23:48:27 CET |
 | ISO de référence | `xubuntu-26.04.1-desktop-amd64.iso` |
 | SHA256 de l'ISO | `0cd5160f72ae6b7a26be7a29248b60cbd579b9e6aa8fbd274e95264da0ade43d` |
 | `media-info` de la cible | Xubuntu 26.04.1 LTS "Resolute Raccoon" - Release amd64 (20260826.1) |
 | Base de test | installation à la main par l'installeur graphique, avec réseau (mises à jour et paquets de langue installés) |
-| Commit | `2cb4b07` (arbre de travail identique au commit : oui) |
+| Commit | `23487af` (arbre de travail identique au commit : oui) |
 | Tests demandés | T10 T9 T1 T2 T3 T5 T6 TA |
-| Durée du bootstrap (T1) | 39 s |
+| Durée du bootstrap (T1) | 40 s |
 | Durée du second passage (T2) | 19 s |
-| Durée du cycle | 640 s |
+| Durée du cycle | 644 s |
 | Résultat | 63 OK, 0 KO |
 
 ## Résultats
@@ -25,7 +25,7 @@ Rapport écrit par `tests/run-all.sh`. Toutes les sorties ci-dessous sont réell
 | T10 | OK | niveaux du CTF : énoncés de 6 lignes au plus, lignes de 79 colonnes au plus, trois indices, une commande dans le troisième |
 | T10 | OK | mémo : les trois formes sont à jour avec leur source, lignes de 79 caractères au plus |
 | T10 | OK | typographie : ni tiret cadratin ni flèche Unicode dans les textes |
-| T10 | OK | référence publiée : bootstrap.sh et les commandes de la documentation pointent tous sur « main » |
+| T10 | OK | référence publiée : bootstrap.sh et les commandes de la documentation pointent tous sur « v1 » |
 | T10 | OK | shellcheck : aucun avertissement |
 | T10 | OK | ansible.cfg ne fixe aucun inventaire |
 | T10 | OK | ansible-playbook --syntax-check |
@@ -37,9 +37,9 @@ Rapport écrit par `tests/run-all.sh`. Toutes les sorties ci-dessous sont réell
 | T9 | OK | téléchargement tronqué (6 coupures, dont 5 dans la dernière ligne) : rien n'est exécuté |
 | T9 | OK | option inconnue : refus propre (code 2, message « Option inconnue ») |
 | T9 | OK | après ces refus, la cible est intacte (ni dépôt, ni compte, ni git, ni ansible) |
-| T1 | OK | code de retour 0, bilan vert, durée 0 min 39 s |
+| T1 | OK | code de retour 0, bilan vert, durée 0 min 40 s |
 | T1 | OK | le commit installé sur la cible est celui servi par le cycle |
-| T1 | OK | objectif de durée tenu : 39 s pour 300 s au plus |
+| T1 | OK | objectif de durée tenu : 40 s pour 300 s au plus |
 | T2 | OK | code de retour 0, bilan vert, durée 19 s |
 | T2 | OK | Ansible n'a rien modifié (changed=0) |
 | T2 | OK | codes et progression inchangés (même empreinte de /var/lib/decouverte) |
@@ -81,7 +81,7 @@ Rapport écrit par `tests/run-all.sh`. Toutes les sorties ci-dessous sont réell
 | T6 | OK | les 44 missions de GameShell v0.6.0 sont résolues par leur solution automatique sur la cible |
 | T9 | OK | verrou dpkg tenu 75 s au lancement : attente annoncée puis bilan vert (114 s) |
 | T9 | OK | horloge reculée de six mois : refus propre (code 1, message « Horloge système fausse ») |
-| T9 | OK | horloge fausse : « sudo systemctl restart chrony » remet la cible à l'heure (essai 5 sur 30, écart 0 s) |
+| T9 | OK | horloge fausse : « sudo systemctl restart chrony » remet la cible à l'heure (essai 4 sur 30, écart 0 s) |
 | T9 | OK | horloge corrigée : le bootstrap relancé donne un bilan vert (39 s) |
 
 ## Reste à valider à la main
@@ -106,9 +106,9 @@ Journal complet : /var/log/decouverte-bootstrap.log
 
 [1/8] Contrôles préalables
   OK  Système : ubuntu 26.04 amd64
-  OK  Espace disque libre : 15368 Mo
+  OK  Espace disque libre : 15373 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 19:18:51
+  OK  Horloge système : 2026-11-28 23:39:15
   OK  Clavier : fr
   OK  Miroir apt joignable : http://fr.archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -123,7 +123,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  git version 2.53.0, ansible-core 2.20.1
 
 [5/8] Récupération du dépôt
-  OK  Dépôt en place dans /opt/decouverte (commit 7b667f0).
+  OK  Dépôt en place dans /opt/decouverte (commit ee9e414).
 
 [6/8] Configuration de la machine (quelques minutes)
   OK  Configuration appliquée (changed=30).
@@ -142,7 +142,7 @@ OK  gameshell
 OK  ctf
 OK  mémo
 Ansible : localhost                  : ok=36   changed=30   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
-Commit : 7b667f0    Durée : 0 min 38 s
+Commit : ee9e414    Durée : 0 min 41 s
 
 BILAN : OK. La machine est prête. Ferme ta session : le stagiaire choisit son prénom sur l'écran de connexion.
 ```
@@ -209,13 +209,13 @@ Scripts contrôlés : 44
 --- typographie
 rien à signaler
 --- référence publiée
-bootstrap.sh clone par défaut : dépôt « Yaxton/Linux_Discovery4students », référence « main »
-      5 raw.githubusercontent.com/Yaxton/Linux_Discovery4students/main/bootstrap.sh
+bootstrap.sh clone par défaut : dépôt « Yaxton/Linux_Discovery4students », référence « v1 »
+      5 raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v1/bootstrap.sh
 --- shellcheck 0.11.0
 --- inventaire résolu par ansible.cfg
 ANSIBLE_NOCOWS(/home/ubuntu/decouverte-linux/ansible.cfg) = True
 CONFIG_FILE() = /home/ubuntu/decouverte-linux/ansible.cfg
-DEFAULT_LOCAL_TMP(env: ANSIBLE_LOCAL_TEMP) = /home/ubuntu/decouverte-linux/dist/rapports/20261128-191719/.ansible/ansible-local-399652tu2wtor4
+DEFAULT_LOCAL_TMP(env: ANSIBLE_LOCAL_TEMP) = /home/ubuntu/decouverte-linux/dist/rapports/20261128-233743/.ansible/ansible-local-40848432pnnafx
 DEFAULT_NO_TARGET_SYSLOG(/home/ubuntu/decouverte-linux/ansible.cfg) = True
 DEFAULT_ROLES_PATH(/home/ubuntu/decouverte-linux/ansible.cfg) = ['/home/ubuntu/decouverte-linux/roles']
 DISPLAY_SKIPPED_HOSTS(/home/ubuntu/decouverte-linux/ansible.cfg) = False
@@ -243,9 +243,9 @@ Journal complet : /var/log/decouverte-bootstrap.log
 
 [1/8] Contrôles préalables
   OK  Système : ubuntu 26.04 amd64
-  OK  Espace disque libre : 15222 Mo
+  OK  Espace disque libre : 15227 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 19:19:30
+  OK  Horloge système : 2026-11-28 23:39:56
   OK  Clavier : fr
   OK  Miroir apt joignable : http://fr.archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -260,7 +260,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  git version 2.53.0, ansible-core 2.20.1
 
 [5/8] Récupération du dépôt
-  OK  Dépôt en place dans /opt/decouverte (commit 7b667f0).
+  OK  Dépôt en place dans /opt/decouverte (commit ee9e414).
 
 [6/8] Configuration de la machine (quelques minutes)
   OK  Configuration appliquée (changed=0).
@@ -279,7 +279,7 @@ OK  gameshell
 OK  ctf
 OK  mémo
 Ansible : localhost                  : ok=35   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
-Commit : 7b667f0    Durée : 0 min 19 s
+Commit : ee9e414    Durée : 0 min 19 s
 
 BILAN : OK. La machine est prête. Ferme ta session : le stagiaire choisit son prénom sur l'écran de connexion.
 ```
@@ -323,17 +323,17 @@ OK  mission 1 : code trouvé puis validé
     $ cd
     $ find missions/02-labyrinthe -name tresor.txt
     $ cat $(find missions/02-labyrinthe -name tresor.txt)
-    | missions/02-labyrinthe/salle-2/couloir-e/porte-7/tresor.txt
+    | missions/02-labyrinthe/salle-2/couloir-a/porte-4/tresor.txt
     | Tu as trouvé le trésor du labyrinthe !
     | Le code de la mission 2 est : <code masqué>
 OK  mission 2 : code trouvé puis validé
 === mission 3 (03-journal) : commandes de l'indice 3
     $ grep ALERTE /var/log/decouverte/serveur.log
-    | 2026-12-01 17:15:03 ALERTE connexion de l'ancien administrateur. Voici son code : <code masqué>
+    | 2026-12-01 04:36:25 ALERTE connexion de l'ancien administrateur. Voici son code : <code masqué>
 OK  mission 3 : code trouvé puis validé
 === mission 4 (04-comptage) : commandes de l'indice 3
     $ grep ERREUR /var/log/decouverte/serveur.log | wc -l
-    | 633
+    | 305
 OK  mission 4 : code trouvé puis validé
 === mission 5 (05-coffre) : commandes de l'indice 3
     $ sudo cat /srv/coffre/code-secret.txt
@@ -346,10 +346,10 @@ OK  mission 5 : code trouvé puis validé
 OK  mission 6 : code trouvé puis validé
 === mission 7 (07-espion) : commandes de l'indice 3
     $ ps aux | grep espion
-    | espion      4693  0.0  0.1  10272  4180 ?        Ss   19:19   0:00 bash /usr/local/lib/decouverte/espion --code-secret=<code masqué>
-    | espion      4717  0.0  0.1  17784  7840 ?        S    19:19   0:00 sleep 3600
-    | stagiai+   10079  0.0  0.0  10272  3964 ?        S    19:20   0:00 bash -c ps aux | grep espion
-    | stagiai+   10081  0.0  0.0   9256  2632 ?        S    19:20   0:00 grep espion
+    | espion      4718  0.0  0.1  10272  4260 ?        Ss   23:39   0:00 bash /usr/local/lib/decouverte/espion --code-secret=<code masqué>
+    | espion      4742  0.0  0.1  17784  7944 ?        S    23:39   0:00 sleep 3600
+    | stagiai+   10103  0.0  0.1  10272  4032 ?        S    23:40   0:00 bash -c ps aux | grep espion
+    | stagiai+   10105  0.0  0.0   9256  2640 ?        S    23:40   0:00 grep espion
 OK  mission 7 : code trouvé puis validé
 === mission 8 (08-vitrine) : commandes de l'indice 3
     $ curl http://localhost:8080
@@ -378,12 +378,12 @@ Progression : [########] 8 sur 8
 stagiaire@cible:~$ 
 [pilote] taper : ps aux | grep espion
 ps aux | grep espion
-espion      4693  0.0  0.1  10272  4180 ?        Ss   19:19   0:00 bash /usr/local/lib/decouverte/espion --code-secret=<code masqué>
-espion      4717  0.0  0.1  17784  7840 ?        S    19:19   0:00 sleep 3600
-root       10313  0.0  0.1  15064  6544 ?        Ss   19:20   0:00 sudo su - stagiaire -c PILOTE_COLONNES=80 python3 /tmp/decouverte-tests/pilote-pty.py /home/stagiaire /tmp/decouverte-tests/espion.scenario -- bash
-root       10315  0.0  0.1  13696  5704 ?        S    19:20   0:00 su - stagiaire -c PILOTE_COLONNES=80 python3 /tmp/decouverte-tests/pilote-pty.py /home/stagiaire /tmp/decouverte-tests/espion.scenario -- bash
-stagiai+   10317 14.2  0.3  22936 12420 ?        Ss   19:20   0:00 python3 /tmp/decouverte-tests/pilote-pty.py /home/stagiaire /tmp/decouverte-tests/espion.scenario -- bash
-stagiai+   10344  0.0  0.0   9256  2608 pts/0    S+   19:20   0:00 grep --color=auto espion
+espion      4718  0.0  0.1  10272  4260 ?        Ss   23:39   0:00 bash /usr/local/lib/decouverte/espion --code-secret=<code masqué>
+espion      4742  0.0  0.1  17784  7944 ?        S    23:39   0:00 sleep 3600
+root       10337  0.0  0.1  15064  6532 ?        Ss   23:41   0:00 sudo su - stagiaire -c PILOTE_COLONNES=80 python3 /tmp/decouverte-tests/pilote-pty.py /home/stagiaire /tmp/decouverte-tests/espion.scenario -- bash
+root       10339  0.0  0.1  13696  5756 ?        S    23:41   0:00 su - stagiaire -c PILOTE_COLONNES=80 python3 /tmp/decouverte-tests/pilote-pty.py /home/stagiaire /tmp/decouverte-tests/espion.scenario -- bash
+stagiai+   10341 11.1  0.3  22936 12372 ?        Ss   23:41   0:00 python3 /tmp/decouverte-tests/pilote-pty.py /home/stagiaire /tmp/decouverte-tests/espion.scenario -- bash
+stagiai+   10368  0.0  0.0   9256  2628 pts/0    S+   23:41   0:00 grep --color=auto espion
 stagiaire@cible:~$ 
 [pilote] taper : exit
 exit
@@ -402,7 +402,7 @@ Codes cherchés : 7 (niveaux 1 2 3 5 6 7 8 )
 7 processus
 --- endroits où un code a été trouvé
 1 fichier:/home/stagiaire/missions/01-cachette/.tresor.txt
-2 fichier:/home/stagiaire/missions/02-labyrinthe/salle-2/couloir-e/porte-7/tresor.txt
+2 fichier:/home/stagiaire/missions/02-labyrinthe/salle-2/couloir-a/porte-4/tresor.txt
 3 fichier:/var/log/decouverte/serveur.log
 6 fichier:/run/balise/code.txt
 7 processus:ligne de commande (bash)
@@ -420,7 +420,7 @@ Codes cherchés : 7 (niveaux 1 2 3 5 6 7 8 )
 7 processus
 --- endroits où un code a été trouvé
 1 fichier:/home/stagiaire/missions/01-cachette/.tresor.txt
-2 fichier:/home/stagiaire/missions/02-labyrinthe/salle-2/couloir-e/porte-7/tresor.txt
+2 fichier:/home/stagiaire/missions/02-labyrinthe/salle-2/couloir-a/porte-4/tresor.txt
 3 fichier:/var/log/decouverte/serveur.log
 7 processus:ligne de commande (bash)
 FIN
@@ -434,9 +434,9 @@ Journal complet : /var/log/decouverte-bootstrap.log
 
 [1/8] Contrôles préalables
   OK  Système : ubuntu 26.04 amd64
-  OK  Espace disque libre : 15223 Mo
+  OK  Espace disque libre : 15227 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 19:21:41
+  OK  Horloge système : 2026-11-28 23:42:06
   OK  Clavier : fr
   OK  Miroir apt joignable : http://fr.archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -451,7 +451,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  git version 2.53.0, ansible-core 2.20.1
 
 [5/8] Récupération du dépôt
-  OK  Dépôt en place dans /opt/decouverte (commit 7b667f0).
+  OK  Dépôt en place dans /opt/decouverte (commit ee9e414).
 
 [6/8] Configuration de la machine (quelques minutes)
   OK  Configuration appliquée (changed=2).
@@ -470,7 +470,7 @@ OK  gameshell
 OK  ctf
 OK  mémo
 Ansible : localhost                  : ok=35   changed=2    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
-Commit : 7b667f0    Durée : 0 min 20 s
+Commit : ee9e414    Durée : 0 min 20 s
 
 BILAN : OK. La machine est prête. Ferme ta session : le stagiaire choisit son prénom sur l'écran de connexion.
 ```
@@ -479,11 +479,11 @@ BILAN : OK. La machine est prête. Ferme ta session : le stagiaire choisit son p
 
 ```text
 domaine piégé : fichier lien lien lien lien lien 
-root avant : c39e5700e69c0415
+root avant : 16691ce279836883
 decouverte-admin etat : code 0
 decouverte-admin etat : aucun code affiché
 sudo indice : Cette commande se lance depuis le compte du stagiaire. (code 3)
-root après : c39e5700e69c0415
+root après : 16691ce279836883
 domaine refait : fichier fichier fichier dossier fichier fichier 
 propriétaires : stagiaire 644 stagiaire 644 stagiaire 755 stagiaire 644 stagiaire 644
 --- second sabotage : droits retirés, dossier à la place du journal, tube à la place du niveau
@@ -509,7 +509,7 @@ apt-daily.timer actif=inactive lance_au_demarrage=disabled
 apt-daily-upgrade.timer actif=inactive lance_au_demarrage=disabled
 processus espion : 1
 port 8080 : 200
-fichiers : 5e4bce95fd24df1df26768ace1b7cdeb202a46677e84cb217f52441f34750b15
+fichiers : e3daf90983e4e87f035dd16c3eaa27d4ee1a92e83cb89d1524871c8ca6e71cff
 groupes de stagiaire : stagiaire adm
 --- après le redémarrage
 espion.service actif=active lance_au_demarrage=enabled
@@ -518,7 +518,7 @@ apt-daily.timer actif=inactive lance_au_demarrage=disabled
 apt-daily-upgrade.timer actif=inactive lance_au_demarrage=disabled
 processus espion : 1
 port 8080 : 200
-fichiers : 5e4bce95fd24df1df26768ace1b7cdeb202a46677e84cb217f52441f34750b15
+fichiers : e3daf90983e4e87f035dd16c3eaa27d4ee1a92e83cb89d1524871c8ca6e71cff
 groupes de stagiaire : stagiaire adm
 --- service balise après le redémarrage (attendu : inactive)
 inactive
@@ -637,17 +637,17 @@ OK  mission 1 : code trouvé puis validé
     $ cd
     $ find missions/02-labyrinthe -name tresor.txt
     $ cat $(find missions/02-labyrinthe -name tresor.txt)
-    | missions/02-labyrinthe/salle-1/couloir-d/porte-5/tresor.txt
+    | missions/02-labyrinthe/salle-2/couloir-a/porte-4/tresor.txt
     | Tu as trouvé le trésor du labyrinthe !
     | Le code de la mission 2 est : <code masqué>
 OK  mission 2 : code trouvé puis validé
 === mission 3 (03-journal) : commandes de l'indice 3
     $ grep ALERTE /var/log/decouverte/serveur.log
-    | 2026-12-01 00:11:14 ALERTE connexion de l'ancien administrateur. Voici son code : <code masqué>
+    | 2026-12-02 08:17:04 ALERTE connexion de l'ancien administrateur. Voici son code : <code masqué>
 OK  mission 3 : code trouvé puis validé
 === mission 4 (04-comptage) : commandes de l'indice 3
     $ grep ERREUR /var/log/decouverte/serveur.log | wc -l
-    | 599
+    | 830
 OK  mission 4 : code trouvé puis validé
 === mission 5 (05-coffre) : commandes de l'indice 3
     $ sudo cat /srv/coffre/code-secret.txt
@@ -660,10 +660,10 @@ OK  mission 5 : code trouvé puis validé
 OK  mission 6 : code trouvé puis validé
 === mission 7 (07-espion) : commandes de l'indice 3
     $ ps aux | grep espion
-    | espion      9553  0.0  0.1  10272  4200 ?        Ss   19:22   0:00 bash /usr/local/lib/decouverte/espion --code-secret=<code masqué>
-    | espion      9574  0.0  0.1  17784  7920 ?        S    19:22   0:00 sleep 3600
-    | stagiai+   10306  0.0  0.0  10272  3968 ?        S    19:22   0:00 bash -c ps aux | grep espion
-    | stagiai+   10308  0.0  0.0   9256  2568 ?        S    19:22   0:00 grep espion
+    | espion      9541  0.0  0.1  10272  4176 ?        Ss   23:42   0:00 bash /usr/local/lib/decouverte/espion --code-secret=<code masqué>
+    | espion      9561  0.0  0.2  17784  8020 ?        S    23:42   0:00 sleep 3600
+    | stagiai+   10294  0.0  0.0  10272  3920 ?        S    23:42   0:00 bash -c ps aux | grep espion
+    | stagiai+   10296  0.0  0.0   9256  2604 ?        S    23:42   0:00 grep espion
 OK  mission 7 : code trouvé puis validé
 === mission 8 (08-vitrine) : commandes de l'indice 3
     $ curl http://localhost:8080
@@ -699,42 +699,37 @@ Reprise de ta partie GameShell. Pour quitter : gsh exit
 [pilote] taper : gsh goal
 gsh goal
 
-                                                                                                                                  .---.
-                                                                                                                                 /  .  \
-                                                                                                                                |\_/|   |
-                                                                                                                                |   |  /|
-  .-----------------------------------------------------------------------------------------------------------------------------------' |
- /  .-.                                                                                                                                 |
-|  /   \                                                                                                                                |
-| |\_.  |   Objectif                                                                                                                    |
-|\|  | /|   ========                                                                                                                    |
-| `---' |                                                                                                                               |
-|       |   Allez dans la cave du château.                                                                                              |
-|       |                                                                                                                               |
-|       |                                                                                                                               |
-|       |   Objectif secondaire                                                                                                         |
-|       |   -------------------                                                                                                         |
-|       |                                                                                                                               |
-|       |   Apprenez à faire la différence entre ``cd -`` et ``cd ..``.                                                                 |
-|       |                                                                                                                               |
-|       |                                                                                                                               |
-|       |   Commandes utiles                                                                                                            |
-|       |   ================                                                                                                            |
-|       |                                                                                                                               |
-|       |   cd -                                                                                                                        |
-|       |     Retourne dans le lieu précédent.                                                                                          |
-|       |                                                                                                                               |
-|       |   cd ..                                                                                                                       |
-|       |     Se déplace dans le répertoire parent (le lieu qui se trouve "avant" le lieu actuel dans la liste donnée par ``pwd``).     |
-|       |                                                                                                                               |
-|       |   pwd                                                                                                                         |
-|       |     Affiche la position actuelle.                                                                                             |
-|       |                                                                                                                               |
-|       |                                                                                                                              /
-|       |-----------------------------------------------------------------------------------------------------------------------------'
-\       |                                                                                                                       
- \     /                                                                                                                        
-  `---'                                                                                                                         
+  .-----------------------------------------------------------------------------------------------------------------------------------------.
+ /  .-.                                                                                                                                 .-.  \
+|  /   \                                                                                                                               /   \  |
+| |\_.  |   Objectif                                                                                                                  |    /| |
+|\|  | /|   ========                                                                                                                  |\  | |/|
+| `---' |                                                                                                                             | `---' |
+|       |   Allez dans la cave du château.                                                                                            |       |
+|       |                                                                                                                             |       |
+|       |                                                                                                                             |       |
+|       |   Objectif secondaire                                                                                                       |       |
+|       |   -------------------                                                                                                       |       |
+|       |                                                                                                                             |       |
+|       |   Apprenez à faire la différence entre ``cd -`` et ``cd ..``.                                                               |       |
+|       |                                                                                                                             |       |
+|       |                                                                                                                             |       |
+|       |   Commandes utiles                                                                                                          |       |
+|       |   ================                                                                                                          |       |
+|       |                                                                                                                             |       |
+|       |   cd -                                                                                                                      |       |
+|       |     Retourne dans le lieu précédent.                                                                                        |       |
+|       |                                                                                                                             |       |
+|       |   cd ..                                                                                                                     |       |
+|       |     Se déplace dans le répertoire parent (le lieu qui se trouve "avant" le lieu actuel dans la liste donnée par ``pwd``).   |       |
+|       |                                                                                                                             |       |
+|       |   pwd                                                                                                                       |       |
+|       |     Affiche la position actuelle.                                                                                           |       |
+|       |                                                                                                                             |       |
+|       |-----------------------------------------------------------------------------------------------------------------------------|       |
+\       |                                                                                                                             |       /
+ \     /                                                                                                                               \     /
+  `---'                                                                                                                                 `---'
 
 
 [utilisez 'gsh help' pour obtenir une liste de commandes possibles]
@@ -786,44 +781,42 @@ Lancement de GameShell. Appuie sur Entrée quand le jeu le demande. Pour quitter
 Appuyez sur Entrée pour continuer.
 [pilote] touche : entree
 
-     _______________________________________________________
-()==(                                                      (@==()
-     '______________________________________________________'|
-       |                                                     |
-       | Bienvenue dans GameShell !                          |
-       |                                                     |
-       | Utiliser et gérer un ordinateur avec un système     |
-       | d'exploitation de type Unix (comme Linux, BSD       |
-       | ou macOS) demande l'utilisation d'une interface     |
-       | en ligne de commande appelée "shell". Dans ce       |
-       | jeu vous allez apprendre à utiliser le shell au     |
-       | travers de diverses missions impliquant des tâches  |
-       | habituelles comme :                                 |
-       |   - créer des répertoires,                          |
-       |   - créer, éditer ou visualiser des fichiers,       |
-       |   - chercher les fichiers satisfaisant certains     |
-       |     critères,                                       |
-       |   - lancer ou arrêter des programmes,               |
-       |   - etc.                                            |
-       |                                                     |
-       | Durant votre aventure il vous sera demandé de       |
-       | vous rendre dans des lieux, d'interagir avec des    |
+      _______________________________________________________
+    / \                                                      \.
+   |   | Bienvenue dans GameShell !                          |.
+    \_ |                                                     |.
+       | Utiliser et gérer un ordinateur avec un système     |.
+       | d'exploitation de type Unix (comme Linux, BSD       |.
+       | ou macOS) demande l'utilisation d'une interface     |.
+       | en ligne de commande appelée "shell". Dans ce       |.
+       | jeu vous allez apprendre à utiliser le shell au     |.
+       | travers de diverses missions impliquant des tâches  |.
+       | habituelles comme :                                 |.
+       |   - créer des répertoires,                          |.
+       |   - créer, éditer ou visualiser des fichiers,       |.
+       |   - chercher les fichiers satisfaisant certains     |.
+       |     critères,                                       |.
+       |   - lancer ou arrêter des programmes,               |.
+       |   - etc.                                            |.
+       |                                                     |.
+       | Durant votre aventure il vous sera demandé de       |.
+       | vous rendre dans des lieux, d'interagir avec des    |.
+       | personnages, et de trouver des objets. Cependant,   |.
+       | gardez à l'esprit que tous ces éléments du jeu      |.
 [Appuyer sur la barre d'espace pour continuer, 'q' pour quitter.]
 [pilote] touche : espace
-       | personnages, et de trouver des objets. Cependant,   |
-       | gardez à l'esprit que tous ces éléments du jeu      |
-       | font référence à des concepts standards : des       |
-       | répertoires, des programmes, et des fichiers (avec  |
-       | un contenu qui peut être aléatoire). Ainsi, par     |
-       | exemple :                                           |
-       |   - "construire une hutte" signifie créer un        |
-       |     dossier "Hutte",                                |
-       |   - "mettre la pièce dans le coffre" signifie       |
-       |     déplacer un fichier "piece" dans un répertoire  |
-       |     "Coffre".                                       |
-     __)_____________________________________________________|
-()==(                                                       (@==()
-     '------------------------------------------------------'
+       | font référence à des concepts standards : des       |.
+       | répertoires, des programmes, et des fichiers (avec  |.
+       | un contenu qui peut être aléatoire). Ainsi, par     |.
+       | exemple :                                           |.
+       |   - "construire une hutte" signifie créer un        |.
+       |     dossier "Hutte",                                |.
+       |   - "mettre la pièce dans le coffre" signifie       |.
+       |     déplacer un fichier "piece" dans un répertoire  |.
+       |     "Coffre".                                       |.
+       |   __________________________________________________|___
+       |  /                                                     /.
+       \_/_____________________________________________________/.
 
 
 Appuyez sur Entrée pour continuer.
@@ -894,28 +887,28 @@ Reprise de ta partie GameShell. Pour quitter : gsh exit
 [pilote] taper : gsh goal
 gsh goal
 
-  ,----------------------------------------------------.
- (_\                                                    \
-    |  Objectif                                          |
-    |  ========                                          |
-    |                                                    |
-    |  Allez dans la cave du château.                    |
-    |                                                    |
-    |                                                    |
-    |  Objectif secondaire                               |
-    |  -------------------                               |
-    |                                                    |
-    |  Apprenez à faire la différence entre ``cd -`` et  |
-    |  ``cd ..``.                                        |
-    |                                                    |
-    |                                                    |
-    |  Commandes utiles                                  |
-    |  ================                                  |
-    |                                                    |
-    |  cd -                                              |
-    |    Retourne dans le lieu précédent.                |
-    |                                                    |
-    |  cd ..                                             |
+      _____________________________________________________
+    / \                                                    \.
+   |   | Objectif                                          |.
+    \_ | ========                                          |.
+       |                                                   |.
+       | Allez dans la cave du château.                    |.
+       |                                                   |.
+       |                                                   |.
+       | Objectif secondaire                               |.
+       | -------------------                               |.
+       |                                                   |.
+       | Apprenez à faire la différence entre ``cd -`` et  |.
+       | ``cd ..``.                                        |.
+       |                                                   |.
+       |                                                   |.
+       | Commandes utiles                                  |.
+       | ================                                  |.
+       |                                                   |.
+       | cd -                                              |.
+       |   Retourne dans le lieu précédent.                |.
+       |                                                   |.
+       | cd ..                                             |.
 [Appuyer sur la barre d'espace pour continuer, 'q' pour quitter.]
 [pilote] touche : q
 /home/stagiaire/gameshell/gameshell/scripts/parchment: 55: echo: echo: I/O error
@@ -953,32 +946,30 @@ Lancement de GameShell. Appuie sur Entrée quand le jeu le demande. Pour quitter
 Appuyez sur Entrée pour continuer.
 [pilote] touche : entree
 
-     _________________________________________________________________________________________________________________________________________
-    /\                                                                                                                                        \
-(O)===)><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><)==(O)
-    \/''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''/
-    (                                                                                                                                        (
-     )  Bienvenue dans GameShell !                                                                                                            )
-    (                                                                                                                                        (
-     )  Utiliser et gérer un ordinateur avec un système d'exploitation de type Unix (comme Linux, BSD ou macOS) demande l'utilisation         )
-    (   d'une interface en ligne de commande appelée "shell". Dans ce jeu vous allez apprendre à utiliser le shell au travers de diverses    (
-     )  missions impliquant des tâches habituelles comme :                                                                                    )
-    (     - créer des répertoires,                                                                                                           (
-     )    - créer, éditer ou visualiser des fichiers,                                                                                         )
-    (     - chercher les fichiers satisfaisant certains critères,                                                                            (
-     )    - lancer ou arrêter des programmes,                                                                                                 )
-    (     - etc.                                                                                                                             (
-     )                                                                                                                                        )
-    (   Durant votre aventure il vous sera demandé de vous rendre dans des lieux, d'interagir avec des personnages, et de trouver des        (
-     )  objets. Cependant, gardez à l'esprit que tous ces éléments du jeu font référence à des concepts standards : des répertoires, des      )
-    (   programmes, et des fichiers (avec un contenu qui peut être aléatoire). Ainsi, par exemple :                                          (
-     )    - "construire une hutte" signifie créer un dossier "Hutte",                                                                         )
-    (     - "mettre la pièce dans le coffre" signifie déplacer un fichier "piece" dans un répertoire "Coffre".                               (
-     )                                                                                                                                        )
-    (                                                                                                                                        (
-    /\''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''\
-(O)===)><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><)==(O)
-    \/________________________________________________________________________________________________________________________________________/
+  .----------------------------------------------------------------------------------------------------------------------------------------------------.
+ /  .-.                                                                                                                                            .-.  \
+|  /   \                                                                                                                                          /   \  |
+| |\_.  |   Bienvenue dans GameShell !                                                                                                           |    /| |
+|\|  | /|                                                                                                                                        |\  | |/|
+| `---' |   Utiliser et gérer un ordinateur avec un système d'exploitation de type Unix (comme Linux, BSD ou macOS) demande l'utilisation        | `---' |
+|       |   d'une interface en ligne de commande appelée "shell". Dans ce jeu vous allez apprendre à utiliser le shell au travers de diverses    |       |
+|       |   missions impliquant des tâches habituelles comme :                                                                                   |       |
+|       |     - créer des répertoires,                                                                                                           |       |
+|       |     - créer, éditer ou visualiser des fichiers,                                                                                        |       |
+|       |     - chercher les fichiers satisfaisant certains critères,                                                                            |       |
+|       |     - lancer ou arrêter des programmes,                                                                                                |       |
+|       |     - etc.                                                                                                                             |       |
+|       |                                                                                                                                        |       |
+|       |   Durant votre aventure il vous sera demandé de vous rendre dans des lieux, d'interagir avec des personnages, et de trouver des        |       |
+|       |   objets. Cependant, gardez à l'esprit que tous ces éléments du jeu font référence à des concepts standards : des répertoires, des     |       |
+|       |   programmes, et des fichiers (avec un contenu qui peut être aléatoire). Ainsi, par exemple :                                          |       |
+|       |     - "construire une hutte" signifie créer un dossier "Hutte",                                                                        |       |
+|       |     - "mettre la pièce dans le coffre" signifie déplacer un fichier "piece" dans un répertoire "Coffre".                               |       |
+|       |                                                                                                                                        |       |
+|       |----------------------------------------------------------------------------------------------------------------------------------------|       |
+\       |                                                                                                                                        |       /
+ \     /                                                                                                                                          \     /
+  `---'                                                                                                                                            `---'
 
 
 Appuyez sur Entrée pour continuer.
@@ -1009,55 +1000,49 @@ Appuyez sur Entrée pour continuer.
 [pilote] taper : gsh goal
 gsh goal
 
-                                                                                                                                         .---.
-                                                                                                                                        /  .  \
-                                                                                                                                       |\_/|   |
-                                                                                                                                       |   |  /|
-  .------------------------------------------------------------------------------------------------------------------------------------------' |
- /  .-.                                                                                                                                        |
-|  /   \                                                                                                                                       |
-| |\_.  |   Objectif                                                                                                                           |
-|\|  | /|   ========                                                                                                                           |
-| `---' |                                                                                                                                      |
-|       |   Allez tout en haut du donjon.                                                                                                      |
-|       |                                                                                                                                      |
-|       |                                                                                                                                      |
-|       |   Commandes utiles                                                                                                                   |
-|       |   ================                                                                                                                   |
-|       |                                                                                                                                      |
-|       |   cd LIEU                                                                                                                            |
-|       |     Se déplace vers le lieu donné.                                                                                                   |
-|       |     Note : ``cd`` est une abréviation pour "change directory".                                                                       |
-|       |                                                                                                                                      |
-|       |   ls                                                                                                                                 |
-|       |     Liste les lieux accessibles depuis la position actuelle.                                                                         |
-|       |     Note : ``ls`` est une abréviation pour "liste".                                                                                  |
-|       |                                                                                                                                      |
-|       |   pwd                                                                                                                                |
-|       |     Affiche la position actuelle.                                                                                                    |
-|       |     Note : ``pwd`` est une abréviation pour "print working directory".                                                               |
-|       |                                                                                                                                      |
-|       |   gsh check                                                                                                                          |
-|       |     Vérifie si l'objectif de la mission a été atteint.                                                                               |
-|       |                                                                                                                                      |
-|       |   gsh reset                                                                                                                          |
-|       |     Ré-initialise la mission au début.                                                                                               |
-|       |                                                                                                                                      |
-|       |                                                                                                                                      |
-|       |   Remarque                                                                                                                           |
-|       |   --------                                                                                                                           |
-|       |                                                                                                                                      |
-|       |   Les termes apparaissant en MAJUSCULES dans les commandes sont des méta-variables : vous devez les remplacer par des valeurs        |
-|       |   (chaines de caractères) appropriées.                                                                                               |
-|       |                                                                                                                                      |
-|       |   La plupart des systèmes de fichiers différencient les caractères majuscules et minuscules. Faites attention à utiliser le bon      |
-|       |   chemin.                                                                                                                            |
-|       |                                                                                                                                      |
-|       |                                                                                                                                     /
-|       |------------------------------------------------------------------------------------------------------------------------------------'
-\       |                                                                                                                              
- \     /                                                                                                                               
-  `---'                                                                                                                                
+  ,---------------------------------------------------------------------------------------------------------------------------------.
+ (_\                                                                                                                                 \
+    |  Objectif                                                                                                                       |
+    |  ========                                                                                                                       |
+    |                                                                                                                                 |
+    |  Allez tout en haut du donjon.                                                                                                  |
+    |                                                                                                                                 |
+    |                                                                                                                                 |
+    |  Commandes utiles                                                                                                               |
+    |  ================                                                                                                               |
+    |                                                                                                                                 |
+    |  cd LIEU                                                                                                                        |
+    |    Se déplace vers le lieu donné.                                                                                               |
+    |    Note : ``cd`` est une abréviation pour "change directory".                                                                   |
+    |                                                                                                                                 |
+    |  ls                                                                                                                             |
+    |    Liste les lieux accessibles depuis la position actuelle.                                                                     |
+    |    Note : ``ls`` est une abréviation pour "liste".                                                                              |
+    |                                                                                                                                 |
+    |  pwd                                                                                                                            |
+    |    Affiche la position actuelle.                                                                                                |
+    |    Note : ``pwd`` est une abréviation pour "print working directory".                                                           |
+    |                                                                                                                                 |
+    |  gsh check                                                                                                                      |
+    |    Vérifie si l'objectif de la mission a été atteint.                                                                           |
+    |                                                                                                                                 |
+    |  gsh reset                                                                                                                      |
+    |    Ré-initialise la mission au début.                                                                                           |
+    |                                                                                                                                 |
+    |                                                                                                                                 |
+    |  Remarque                                                                                                                       |
+    |  --------                                                                                                                       |
+    |                                                                                                                                 |
+    |  Les termes apparaissant en MAJUSCULES dans les commandes sont des méta-variables : vous devez les remplacer par des valeurs    |
+    |  (chaines de caractères) appropriées.                                                                                           |
+    |                                                                                                                                 |
+    |  La plupart des systèmes de fichiers différencient les caractères majuscules et minuscules. Faites attention à utiliser le bon  |
+    |  chemin.                                                                                                                        |
+   _|                                                                                                                                 |
+  (_/___________________________________________________________________________________________________________________________(*)___/
+                                                                                                                                 \\
+                                                                                                                                  ))
+                                                                                                                                  ^
 
 
 [utilisez 'gsh help' pour obtenir une liste de commandes possibles]
@@ -1173,7 +1158,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   KO  Espace disque libre insuffisant : 1024 Mo (minimum 5120 Mo)
       -> Agrandis le disque de la VM (25 Go conseillés) ou libère de la place : sudo apt-get clean
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 19:17:38
+  OK  Horloge système : 2026-11-28 23:38:03
   OK  Clavier : fr
   OK  Miroir apt joignable : http://fr.archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -1190,9 +1175,9 @@ Journal complet : /var/log/decouverte-bootstrap.log
 
 [1/8] Contrôles préalables
   OK  Système : ubuntu 26.04 amd64
-  OK  Espace disque libre : 15350 Mo
+  OK  Espace disque libre : 15355 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 19:27:20
+  OK  Horloge système : 2026-11-28 23:47:48
   OK  Clavier : fr
   OK  Miroir apt joignable : http://fr.archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -1207,7 +1192,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  git version 2.53.0, ansible-core 2.20.1
 
 [5/8] Récupération du dépôt
-  OK  Dépôt en place dans /opt/decouverte (commit 7b667f0).
+  OK  Dépôt en place dans /opt/decouverte (commit ee9e414).
 
 [6/8] Configuration de la machine (quelques minutes)
   OK  Configuration appliquée (changed=30).
@@ -1226,7 +1211,7 @@ OK  gameshell
 OK  ctf
 OK  mémo
 Ansible : localhost                  : ok=36   changed=30   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
-Commit : 7b667f0    Durée : 0 min 39 s
+Commit : ee9e414    Durée : 0 min 39 s
 
 BILAN : OK. La machine est prête. Ferme ta session : le stagiaire choisit son prénom sur l'écran de connexion.
 ```
@@ -1239,13 +1224,13 @@ Journal complet : /var/log/decouverte-bootstrap.log
 
 [1/8] Contrôles préalables
   OK  Système : ubuntu 26.04 amd64
-  OK  Espace disque libre : 15358 Mo
+  OK  Espace disque libre : 15363 Mo
   OK  Mémoire : 3910 Mo
   KO  Horloge système fausse : 2026-06-01 09:00:00
       -> Règle l'heure : sudo systemctl restart chrony   (ou, sans réseau : sudo date -s 'AAAA-MM-JJ HH:MM')
   OK  Clavier : fr
   OK  Miroir apt joignable : http://fr.archive.ubuntu.com/ubuntu/
-  KO  Horloge décalée de -4331 h par rapport au miroir apt
+  KO  Horloge décalée de -4335 h par rapport au miroir apt
       -> Règle l'heure : sudo systemctl restart chrony   (ou, sans réseau : sudo date -s 'AAAA-MM-JJ HH:MM')
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
 
@@ -1262,9 +1247,9 @@ Journal complet : /var/log/decouverte-bootstrap.log
 [1/8] Contrôles préalables
   KO  Système non prévu : debian 12 amd64 (attendu : ubuntu 26.04 amd64)
       -> Réinstalle la VM depuis l'ISO de référence indiquée dans le README.
-  OK  Espace disque libre : 15368 Mo
+  OK  Espace disque libre : 15373 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 19:17:37
+  OK  Horloge système : 2026-11-28 23:38:02
   OK  Clavier : fr
   OK  Miroir apt joignable : http://fr.archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -1287,9 +1272,9 @@ Journal complet : /var/log/decouverte-bootstrap.log
 
 [1/8] Contrôles préalables
   OK  Système : ubuntu 26.04 amd64
-  OK  Espace disque libre : 15368 Mo
+  OK  Espace disque libre : 15373 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 19:18:08
+  OK  Horloge système : 2026-11-28 23:38:32
   OK  Clavier : fr
   KO  Miroir apt injoignable : http://fr.archive.ubuntu.com/ubuntu/
       -> Vérifie le réseau de la VM (carte en NAT, câble branché), ajoute --proxy URL s'il y a un proxy, ou utilise l'ISO hors ligne.
@@ -1308,17 +1293,17 @@ KO  Ce script doit être lancé en root. Relance la même commande avec sudo dev
 ### T9-tronque
 
 ```text
---- coupure à l'octet 6000 sur 23713
+--- coupure à l'octet 6000 sur 23709
 bash: ligne 192: erreur de syntaxe : fin de fichier prématurée pour la commande « { » à la ligne 190
---- coupure à l'octet 23683 sur 23713
+--- coupure à l'octet 23679 sur 23709
 bash: ligne 651: erreur de syntaxe : fin de fichier prématurée pour la commande « { » à la ligne 650
---- coupure à l'octet 23693 sur 23713
+--- coupure à l'octet 23689 sur 23709
 bash: ligne 651: erreur de syntaxe : fin de fichier prématurée pour la commande « { » à la ligne 650
---- coupure à l'octet 23701 sur 23713
+--- coupure à l'octet 23697 sur 23709
 bash: ligne 651: erreur de syntaxe : fin de fichier prématurée pour la commande « { » à la ligne 650
---- coupure à l'octet 23707 sur 23713
+--- coupure à l'octet 23703 sur 23709
 bash: ligne 650: fin de fichier (EOF) prématurée lors de la recherche du « " » correspondant
---- coupure à l'octet 23711 sur 23713
+--- coupure à l'octet 23707 sur 23709
 bash: ligne 651: erreur de syntaxe : fin de fichier prématurée pour la commande « { » à la ligne 650
 ```
 
@@ -1332,7 +1317,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  Système : ubuntu 26.04 amd64
   OK  Espace disque libre : 15373 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 19:25:03
+  OK  Horloge système : 2026-11-28 23:45:34
   OK  Clavier : fr
   OK  Miroir apt joignable : http://fr.archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -1351,7 +1336,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  git version 2.53.0, ansible-core 2.20.1
 
 [5/8] Récupération du dépôt
-  OK  Dépôt en place dans /opt/decouverte (commit 7b667f0).
+  OK  Dépôt en place dans /opt/decouverte (commit ee9e414).
 
 [6/8] Configuration de la machine (quelques minutes)
   OK  Configuration appliquée (changed=30).
@@ -1370,7 +1355,7 @@ OK  gameshell
 OK  ctf
 OK  mémo
 Ansible : localhost                  : ok=36   changed=30   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
-Commit : 7b667f0    Durée : 1 min 54 s
+Commit : ee9e414    Durée : 1 min 55 s
 
 BILAN : OK. La machine est prête. Ferme ta session : le stagiaire choisit son prénom sur l'écran de connexion.
 ```
@@ -1383,9 +1368,9 @@ Journal complet : /var/log/decouverte-bootstrap.log
 
 [1/8] Contrôles préalables
   OK  Système : ubuntu 26.04 amd64
-  OK  Espace disque libre : 15222 Mo
+  OK  Espace disque libre : 15226 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 19:23:13
+  OK  Horloge système : 2026-11-28 23:43:39
   !!  Clavier : disposition 'us' au lieu de 'fr' (AZERTY)
       -> Le bootstrap continue. À la fin, corrige avec : sudo decouverte-admin clavier   (te fera aussi choisir de nouveau ton mot de passe)
   OK  Miroir apt joignable : http://fr.archive.ubuntu.com/ubuntu/
@@ -1401,7 +1386,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  git version 2.53.0, ansible-core 2.20.1
 
 [5/8] Récupération du dépôt
-  OK  Dépôt en place dans /opt/decouverte (commit 7b667f0).
+  OK  Dépôt en place dans /opt/decouverte (commit ee9e414).
 
 [6/8] Configuration de la machine (quelques minutes)
   OK  Configuration appliquée (changed=0).
@@ -1422,7 +1407,7 @@ OK  mémo
 !!  Clavier : disposition 'us' au lieu de 'fr' (AZERTY)
     -> Le bootstrap continue. À la fin, corrige avec : sudo decouverte-admin clavier   (te fera aussi choisir de nouveau ton mot de passe)
 Ansible : localhost                  : ok=35   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
-Commit : 7b667f0    Durée : 0 min 19 s
+Commit : ee9e414    Durée : 0 min 19 s
 
 BILAN : OK. La machine est prête. Ferme ta session : le stagiaire choisit son prénom sur l'écran de connexion.
 ```
@@ -1502,9 +1487,9 @@ Journal complet : /var/log/decouverte-bootstrap.log
 
 [1/8] Contrôles préalables
   OK  Système : ubuntu 26.04 amd64
-  OK  Espace disque libre : 15222 Mo
+  OK  Espace disque libre : 15226 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 19:22:10
+  OK  Horloge système : 2026-11-28 23:42:36
   OK  Clavier : fr
   OK  Miroir apt joignable : http://fr.archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -1519,7 +1504,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  git version 2.53.0, ansible-core 2.20.1
 
 [5/8] Récupération du dépôt
-  OK  Dépôt en place dans /opt/decouverte (commit 7b667f0).
+  OK  Dépôt en place dans /opt/decouverte (commit ee9e414).
 
 [6/8] Configuration de la machine (quelques minutes)
   OK  Configuration appliquée (changed=1).
@@ -1539,7 +1524,7 @@ OK  ctf
 OK  mémo
 !!  paquets optionnels non installés : decouverte-paquet-inexistant 
 Ansible : localhost                  : ok=35   changed=1    unreachable=0    failed=0    skipped=2    rescued=1    ignored=0   
-Commit : 7b667f0    Durée : 0 min 23 s
+Commit : ee9e414    Durée : 0 min 23 s
 
 BILAN : OK. La machine est prête. Ferme ta session : le stagiaire choisit son prénom sur l'écran de connexion.
 ```
@@ -1552,9 +1537,9 @@ Journal complet : /var/log/decouverte-bootstrap.log
 
 [1/8] Contrôles préalables
   OK  Système : ubuntu 26.04 amd64
-  OK  Espace disque libre : 15222 Mo
+  OK  Espace disque libre : 15226 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 19:22:34
+  OK  Horloge système : 2026-11-28 23:42:59
   OK  Clavier : fr
   OK  Miroir apt joignable : http://fr.archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -1569,7 +1554,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  git version 2.53.0, ansible-core 2.20.1
 
 [5/8] Récupération du dépôt
-  OK  Dépôt en place dans /opt/decouverte (commit 7b667f0).
+  OK  Dépôt en place dans /opt/decouverte (commit ee9e414).
 
 [6/8] Configuration de la machine (quelques minutes)
   OK  Configuration appliquée (changed=5).
@@ -1588,7 +1573,7 @@ OK  gameshell
 OK  ctf
 OK  mémo
 Ansible : localhost                  : ok=35   changed=5    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
-Commit : 7b667f0    Durée : 0 min 19 s
+Commit : ee9e414    Durée : 0 min 20 s
 
 BILAN : OK. La machine est prête. Ferme ta session : le stagiaire choisit son prénom sur l'écran de connexion.
 ```
@@ -1601,9 +1586,9 @@ Journal complet : /var/log/decouverte-bootstrap.log
 
 [1/8] Contrôles préalables
   OK  Système : ubuntu 26.04 amd64
-  OK  Espace disque libre : 15222 Mo
+  OK  Espace disque libre : 15226 Mo
   OK  Mémoire : 3910 Mo
-  OK  Horloge système : 2026-11-28 19:22:53
+  OK  Horloge système : 2026-11-28 23:43:19
   OK  Clavier : fr
   OK  Miroir apt joignable : http://fr.archive.ubuntu.com/ubuntu/
   OK  Dépôt git joignable : git://127.0.0.1:19418/decouverte-linux
@@ -1618,7 +1603,7 @@ Journal complet : /var/log/decouverte-bootstrap.log
   OK  git version 2.53.0, ansible-core 2.20.1
 
 [5/8] Récupération du dépôt
-  OK  Dépôt en place dans /opt/decouverte (commit 7b667f0).
+  OK  Dépôt en place dans /opt/decouverte (commit ee9e414).
 
 [6/8] Configuration de la machine (quelques minutes)
   OK  Configuration appliquée (changed=4).
@@ -1637,7 +1622,7 @@ OK  gameshell
 OK  ctf
 OK  mémo
 Ansible : localhost                  : ok=35   changed=4    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
-Commit : 7b667f0    Durée : 0 min 19 s
+Commit : ee9e414    Durée : 0 min 20 s
 
 BILAN : OK. La machine est prête. Ferme ta session : le stagiaire choisit son prénom sur l'écran de connexion.
 ```
@@ -1736,7 +1721,6 @@ Pour s'amuser
 Ce mémo est aussi dans le fichier memo-commandes.txt de ton dossier personnel.
 
 [pilote] taper : exit
-exit
 stagiaire@cible:~$ exit
 exit
 ```
