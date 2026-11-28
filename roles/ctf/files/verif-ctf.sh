@@ -19,6 +19,10 @@ controle "les codes en clair sont réservés à root" a_pour_droits "$ETAT/secre
 controle "les empreintes des codes sont en place" a_pour_droits "$ETAT/empreintes" root:root 644
 controle "les règles sudo des missions sont valides et réservées à root" regles_sudo_valides
 controle "la progression du stagiaire est en place" test -r "$ETAT/etat/niveau"
+# Sans la liste des niveaux, aucun contrôle de niveau ne se ferait : c'est un KO.
+liste_niveaux=$(/usr/local/sbin/decouverte-ctf lister 2>/dev/null) || liste_niveaux=""
+controle "le moteur du jeu liste les niveaux" test -n "$liste_niveaux"
 while read -r numero nom; do
+    [[ -n $numero ]] || continue
     controle "niveau $numero (${nom#*-}) : matériel en place et empreinte cohérente" /usr/local/sbin/decouverte-ctf verifier "$numero"
-done < <(/usr/local/sbin/decouverte-ctf lister)
+done <<<"$liste_niveaux"

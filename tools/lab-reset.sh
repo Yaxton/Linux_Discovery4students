@@ -5,13 +5,15 @@
 #   tools/lab-reset.sh            remise à zéro, démarrage, attente du SSH
 #   tools/lab-reset.sh attendre   attend seulement que le SSH de la cible réponde
 #   tools/lab-reset.sh cible      affiche l'alias SSH de la cible
+#   tools/lab-reset.sh base       affiche la description de la base de test
 #
 # Les paramètres du lab sont dans .env.lab (non versionné, voir .env.lab.exemple).
-# Ce script est le seul à lire ce fichier.
+# Ce script est le seul à lire ce fichier. La variable LAB_ENV désigne un autre
+# fichier de paramètres, pour tester sur une seconde base (autre snapshot).
 set -Eeuo pipefail
 
 RACINE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-ENV_LAB="$RACINE/.env.lab"
+ENV_LAB="${LAB_ENV:-$RACINE/.env.lab}"
 DELAI_SSH=240
 
 charger_parametres() {
@@ -78,8 +80,11 @@ case "${1:-reset}" in
     cible)
         printf '%s\n' "$LAB_CIBLE"
         ;;
+    base)
+        printf '%s\n' "${LAB_BASE:-non décrite}"
+        ;;
     *)
-        echo "Usage : $0 [reset|attendre|cible]" >&2
+        echo "Usage : $0 [reset|attendre|cible|base]" >&2
         exit 2
         ;;
 esac

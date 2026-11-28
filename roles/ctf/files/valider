@@ -4,6 +4,7 @@ set -uo pipefail
 # shellcheck source=roles/ctf/files/ctf-commun.sh
 . /usr/local/lib/decouverte/ctf-commun.sh
 
+ctf_refuser_gameshell
 ctf_exiger_progression
 
 # La casse et les espaces autour sont ignorés ; des espaces entre les mots
@@ -17,10 +18,13 @@ while [[ $saisie == *--* ]]; do
 done
 
 if [[ -z $saisie ]]; then
-    echo "Il manque le code. Écris valider, puis le code. Exemple : valider chat-lune-pomme"
+    echo "Il manque le code. Écris valider, puis le code."
+    echo "Exemple : valider chat-lune-pomme"
     exit 1
 fi
-if [[ ! $saisie =~ ^[a-z0-9-]{1,60}$ ]]; then
+# Un motif de shell et non une expression régulière : celle-ci accepterait les
+# lettres accentuées, qui font partie de a-z dans la langue de la session.
+if [[ $saisie == *[!a-z0-9-]* ]] || ((${#saisie} > 60)); then
     echo "Un code ne contient que des lettres sans accent, des tirets ou des chiffres."
     echo "Vérifie ce que tu as tapé, puis recommence."
     exit 1
@@ -60,6 +64,10 @@ done
 
 # Petite pause : inutile d'essayer des codes au hasard.
 sleep 1
-echo "Ce n'est pas le bon code pour la mission $niveau."
+if ((niveau == 0)); then
+    echo "Ce n'est pas le bon code pour l'entraînement."
+else
+    echo "Ce n'est pas le bon code pour la mission $niveau."
+fi
 echo "Relis bien ce que ta commande a affiché. Pour un coup de pouce, tape : indice"
 exit 1

@@ -85,6 +85,7 @@ ecrire_rapport() {
         echo "| ISO de référence | \`${ISO_NOM:-inconnue}\` |"
         echo "| SHA256 de l'ISO | \`${ISO_SHA256:-inconnue}\` |"
         echo "| \`media-info\` de la cible | $MEDIA_INFO |"
+        echo "| Base de test | $("$RACINE/tools/lab-reset.sh" base) |"
         echo "| Commit | \`$(git -C "$RACINE" rev-parse --short HEAD)\` (arbre de travail identique au commit : $ARBRE_PROPRE) |"
         echo "| Tests demandés | $TESTS |"
         echo "| Durée du bootstrap (T1) | ${DUREE_T1} s |"
@@ -177,6 +178,7 @@ derouler() {
         ta_accueil
         ta_optionnel_absent
         ta_prenom_compose
+        ta_clavier
     fi
 
     if demande T6; then
@@ -187,6 +189,8 @@ derouler() {
     if demande T9; then
         remise_a_zero
         t9_verrou
+        remise_a_zero
+        t9_horloge
     fi
 
     # Chaque test demandé doit avoir rendu au moins un résultat.

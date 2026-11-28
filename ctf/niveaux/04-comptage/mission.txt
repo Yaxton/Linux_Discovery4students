@@ -1,5 +1,6 @@
-Dans le même journal, des lignes contiennent le mot ERREUR. Combien ? Ce nombre est le code.
+Dans le journal /var/log/decouverte/serveur.log, des lignes contiennent ERREUR.
+Combien ? Ce nombre est le code.
 Nouvelle commande :   wc -l   compte des lignes.
-Nouveau symbole : le tube | envoie le résultat d'une commande à la commande suivante.
-Sur ton clavier, le tube se tape en appuyant sur AltGr et sur la touche 6 en même temps.
+Nouveau symbole : le tube | envoie le résultat d'une commande à la suivante.
+Il se tape en appuyant en même temps sur AltGr et sur la touche 6.
 Exemple :   ls | wc -l   compte les fichiers du dossier où tu te trouves.

@@ -38,11 +38,13 @@ Le bootstrap refuse toute autre version du système.
    wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/main/bootstrap.sh | sudo bash -s -- --prenom Alex
    ```
 
-3. Attendre le bilan. S'il est vert (`BILAN : OK`), fermer ta session : le stagiaire ouvre la session `stagiaire`, mot de passe `linux`.
+3. Attendre le bilan. S'il est vert (`BILAN : OK`), fermer ta session : sur l'écran de connexion, le stagiaire choisit son prénom, mot de passe `linux`.
+
+La procédure complète, écran par écran, est dans [`docs/jour-J.md`](docs/jour-J.md) : création de la VM, installation du système, contrôle visuel, déroulé de la journée, solutions des missions.
 
 Options du bootstrap : `--prenom PRENOM`, `--mot-de-passe MOT`, `--proxy URL`. Relancer la même commande ne casse rien : les codes et la progression sont conservés.
 
-En cas de bilan rouge, chaque ligne `KO` dit quoi faire.
+En cas de bilan rouge, chaque ligne `KO` dit quoi faire. Les pannes probables et leur correction en une commande sont dans [`docs/depannage.md`](docs/depannage.md).
 
 ## Durées mesurées
 
@@ -61,6 +63,7 @@ sudo decouverte-admin etat          # où en est le stagiaire : missions, indice
 sudo decouverte-admin reset         # remet la chasse aux codes à zéro, avec de nouveaux codes
 sudo decouverte-admin promouvoir    # donne au stagiaire le grade d'administrateur (groupe sudo)
 sudo decouverte-admin retrograder   # lui retire ce grade
+sudo decouverte-admin clavier       # règle le clavier en français (AZERTY) pour toutes les sessions
 ```
 
 ## Organisation du dépôt
@@ -73,7 +76,7 @@ ctf/mots.txt            les mots dont sont faits les codes
 third_party/gameshell/  GameShell, copié tel quel, avec sa licence et ses auteurs
 tools/                  outils de la machine de dev (remise à zéro du lab, fabrication du mémo)
 tests/                  boucle de test complète : tests/run-all.sh
-docs/                   mémo, journal des décisions, rapport de tests
+docs/                   procédure du jour J, dépannage, mémo, journal des décisions, rapports de tests
 ```
 
 Ajouter une mission revient à ajouter un dossier dans `ctf/niveaux/` : le moteur n'est pas à modifier.

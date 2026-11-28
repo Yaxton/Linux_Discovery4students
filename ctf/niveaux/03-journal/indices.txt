@@ -1,7 +1,8 @@
 Regarde le début du journal avec : head /var/log/decouverte/serveur.log
 Le lire en entier serait trop long : laisse grep chercher à ta place.
 ---
-Le mot à chercher est ALERTE, en majuscules. Le fichier est /var/log/decouverte/serveur.log
+Le mot à chercher est ALERTE, en majuscules.
+Le fichier est /var/log/decouverte/serveur.log
 Astuce : la touche Tab complète les noms de fichiers à ta place.
 ---
 Tape exactement :

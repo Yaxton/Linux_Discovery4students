@@ -1,7 +1,7 @@
 # Contrôles du mémo et de l'accueil. Fichier lu par « decouverte-admin verifier ».
 # shellcheck shell=bash disable=SC2154
 
-MAISON_STAGIAIRE=$(getent passwd "$COMPTE" | cut -d: -f6)
+MAISON_STAGIAIRE=$(getent passwd "$COMPTE" | cut -d: -f6) || MAISON_STAGIAIRE=/nonexistent
 
 composant "mémo"
 controle "le mémo des commandes est installé" test -s "$PARTAGE/memo-commandes.txt"

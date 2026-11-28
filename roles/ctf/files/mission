@@ -4,6 +4,7 @@ set -uo pipefail
 # shellcheck source=roles/ctf/files/ctf-commun.sh
 . /usr/local/lib/decouverte/ctf-commun.sh
 
+ctf_refuser_gameshell
 if [[ ! -d $CTF_NIVEAUX ]]; then
     echo "Le jeu n'est pas installé sur cette machine. Appelle ton tuteur." >&2
     exit 3

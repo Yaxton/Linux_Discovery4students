@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+# Ces fichiers sont au stagiaire : on ne lit qu'un fichier ordinaire, sans suivre
+# de lien, et quelques lignes au plus (un tube nommé bloquerait la lecture).
 racine="$MAISON/missions/02-labyrinthe"
+[[ -d $racine && ! -L $racine ]]
 [[ $(find "$racine" -mindepth 3 -maxdepth 3 -type d | wc -l) -eq 200 ]]
 mapfile -t tresors < <(find "$racine" -name tresor.txt)
-[[ ${#tresors[@]} -eq 1 && $(<"${tresors[0]}") == *"$CODE"* ]]
+[[ ${#tresors[@]} -eq 1 && -f ${tresors[0]} && ! -L ${tresors[0]} ]]
+contenu=$(head -c 2048 -- "${tresors[0]}")
+[[ $contenu == *"$CODE"* ]]

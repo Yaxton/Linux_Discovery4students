@@ -13,7 +13,8 @@ ta_accueil() {
         >"$sortie" 2>&1 || code=$?
 
     for mot in "Bonjour $PRENOM_TEST" "Tab" "Flèche haut" "Ctrl+C" "aide" "gameshell" "mission"; do
-        if ! sed -n '1,/taper : aide/p' "$sortie" | grep -qF -- "$mot"; then
+        # L'accueil est ce qui précède la ligne du pilote, sans elle : elle contient « aide ».
+        if ! sed '/^\[pilote\] taper : aide/,$d' "$sortie" | grep -qF -- "$mot"; then
             echo "absent de l'accueil : $mot" >>"$sortie"
             nb_ko=$((nb_ko + 1))
         fi
@@ -76,5 +77,41 @@ ta_prenom_compose() {
     lancer_bootstrap TA-prenom-retour "" --prenom "$PRENOM_TEST" || code=$?
     if ((code != 0)); then
         resultat TA KO "retour au prénom de test : code $code (voir TA-prenom-retour.txt)"
+    fi
+}
+
+# B3 : un clavier qui n'est pas en « fr » donne un avertissement, pas un échec.
+# La correction annoncée doit régler le fichier système et le serveur graphique.
+ta_clavier() {
+    local code=0 sortie="$SORTIES/TA-clavier.txt" correction="sudo decouverte-admin clavier"
+    titre "TA : clavier en QWERTY, avertissement puis correction annoncée"
+    cible_script <<'EOF'
+sudo sed -i -e 's/^XKBLAYOUT=.*/XKBLAYOUT="us"/' -e 's/^XKBVARIANT=.*/XKBVARIANT=""/' /etc/default/keyboard
+sudo udevadm trigger --subsystem-match=input --action=change
+sudo udevadm settle --timeout=10
+EOF
+    lancer_bootstrap TA-clavier-bootstrap "" --prenom "$PRENOM_TEST" || code=$?
+    if ((code == 0)) && grep -q "^BILAN : OK" "$SORTIES/TA-clavier-bootstrap.txt" \
+        && [[ $(grep -c "Clavier : disposition 'us' au lieu de 'fr'" "$SORTIES/TA-clavier-bootstrap.txt") -eq 2 ]] \
+        && [[ $(grep -cF -- "$correction" "$SORTIES/TA-clavier-bootstrap.txt") -eq 2 ]]; then
+        resultat TA OK "clavier « us » : avertissement et correction affichés au contrôle puis rappelés dans le bilan, qui reste vert"
+    else
+        resultat TA KO "clavier « us » : avertissement, rappel ou bilan vert absent, code $code (voir TA-clavier-bootstrap.txt)"
+    fi
+
+    cible_script >"$sortie" 2>&1 <<EOF || true
+disposition_ecran() { sudo env DISPLAY=:0 XAUTHORITY=/var/run/lightdm/root/:0 setxkbmap -query | sed -n 's/^layout: *//p'; }
+echo "écran avant correction : \$(disposition_ecran)"
+$correction
+sleep 2
+echo "fichier après correction : \$(grep -E '^XKB(LAYOUT|VARIANT)=' /etc/default/keyboard | paste -sd' ')"
+echo "écran après correction : \$(disposition_ecran)"
+EOF
+    if grep -qx "écran avant correction : us" "$sortie" \
+        && grep -qx 'fichier après correction : XKBLAYOUT="fr" XKBVARIANT=""' "$sortie" \
+        && grep -qx "écran après correction : fr" "$sortie"; then
+        resultat TA OK "« $correction » : le fichier système et l'écran de connexion passent de « us » à « fr » sans redémarrage"
+    else
+        resultat TA KO "« $correction » ne remet pas le clavier en français (voir TA-clavier.txt)"
     fi
 }

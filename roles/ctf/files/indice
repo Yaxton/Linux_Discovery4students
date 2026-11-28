@@ -4,6 +4,7 @@ set -uo pipefail
 # shellcheck source=roles/ctf/files/ctf-commun.sh
 . /usr/local/lib/decouverte/ctf-commun.sh
 
+ctf_refuser_gameshell
 ctf_exiger_progression
 niveau=$(ctf_lire niveau)
 dernier=$(ctf_dernier)
@@ -26,5 +27,5 @@ awk -v voulu="$vus" 'BEGIN { n = 1 } /^---[[:space:]]*$/ { n++; next } n == voul
 if ((vus == 3)); then
     printf '%sC'"'"'était le dernier indice : il te donne la commande exacte.%s\n' "$JAUNE" "$NORMAL"
 else
-    printf '%sEncore bloqué ? Tape de nouveau : indice%s\n' "$JAUNE" "$NORMAL"
+    printf '%sÇa bloque encore ? Tape de nouveau : indice%s\n' "$JAUNE" "$NORMAL"
 fi

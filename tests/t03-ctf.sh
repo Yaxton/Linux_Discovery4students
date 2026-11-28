@@ -213,6 +213,8 @@ t5_reboot_reset() {
         resultat T5 KO "missions abîmées : détection ou remise en place en défaut (voir T5-reparation.txt)"
     fi
 
+    t5_liens_pieges
+
     codes_avant=$(cible 'sudo sha256sum /var/lib/decouverte/secrets/codes')
     cible 'sudo decouverte-admin reset' >"$SORTIES/T5-reset.txt" 2>&1 || true
     codes_apres=$(cible 'sudo sha256sum /var/lib/decouverte/secrets/codes')
@@ -226,5 +228,53 @@ t5_reboot_reset() {
         resultat T5 OK "après remise à zéro, les 8 missions sont de nouveau résolues par les indices"
     else
         resultat T5 KO "après remise à zéro, la résolution échoue (voir T5-resolution.txt)"
+    fi
+}
+
+# Le stagiaire remplace des fichiers de son domaine (progression, dossier des
+# missions) par des liens vers des fichiers de root. Ni le moteur ni les
+# commandes de l'encadrant ne doivent suivre ces liens : rien de ce qui est à
+# root ne change, aucun code ne s'affiche, et le domaine du stagiaire est refait.
+t5_liens_pieges() {
+    local sortie="$SORTIES/T5-liens.txt"
+    cible_script >"$sortie" 2>&1 <<'EOF' || true
+etat_de_root() {
+    sudo stat -c '%U:%G %a %n' /srv/coffre /srv/coffre/code-secret.txt \
+        /var/lib/decouverte/secrets /var/lib/decouverte/secrets/codes /etc/shadow | paste -sd' '
+}
+sudo su - stagiaire -c 'cd /var/lib/decouverte/etat && rm -f journal indices && ln -s /srv/coffre/code-secret.txt journal && ln -s /var/lib/decouverte/secrets/codes indices && rm -rf ~/missions && ln -s /srv/coffre ~/missions'
+nature() {
+    if sudo test -L "$1"; then echo lien; elif sudo test -f "$1"; then echo fichier; elif sudo test -d "$1"; then echo dossier; else echo autre; fi
+}
+domaine() {
+    echo "$(nature /var/lib/decouverte/etat/journal) $(nature /var/lib/decouverte/etat/indices) $(nature /home/stagiaire/missions)"
+}
+echo "domaine piégé : $(domaine)"
+echo "avant : $(etat_de_root)"
+codes=$(sudo decouverte-ctf codes-secrets | cut -d' ' -f2)
+sortie_etat=$(sudo decouverte-admin etat 2>&1)
+if [[ -z $codes ]]; then
+    echo "decouverte-admin etat : codes de référence introuvables"
+elif grep -qFf <(printf '%s\n' "$codes") <<<"$sortie_etat"; then
+    echo "decouverte-admin etat : UN CODE EST AFFICHÉ"
+else
+    echo "decouverte-admin etat : aucun code affiché"
+fi
+echo "--- decouverte-ctf installer"
+sudo decouverte-ctf installer
+echo "après : $(etat_de_root)"
+echo "domaine refait : $(domaine) $(sudo stat -c '%U %a' /var/lib/decouverte/etat/journal /var/lib/decouverte/etat/indices /home/stagiaire/missions | paste -sd' ')"
+echo "--- decouverte-admin verifier"
+sudo decouverte-admin verifier | grep -E '^KO|^BILAN'
+EOF
+    if [[ $(sed -n 's/^avant : //p' "$sortie") == "$(sed -n 's/^après : //p' "$sortie")" ]] \
+        && grep -q '^avant : root:root' "$sortie" \
+        && grep -qx 'domaine piégé : lien lien lien' "$sortie" \
+        && grep -qx 'decouverte-admin etat : aucun code affiché' "$sortie" \
+        && grep -qx 'domaine refait : fichier fichier dossier stagiaire 644 stagiaire 644 stagiaire 755' "$sortie" \
+        && [[ $(tail -n 1 "$sortie") == *" 0 KO" ]]; then
+        resultat T5 OK "liens posés par le stagiaire vers des fichiers de root : rien n'est suivi, aucun code affiché, son domaine est refait"
+    else
+        resultat T5 KO "liens posés par le stagiaire : un fichier de root a changé, un code s'affiche ou le domaine n'est pas refait (voir T5-liens.txt)"
     fi
 }

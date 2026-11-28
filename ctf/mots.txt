@@ -207,7 +207,6 @@ sentier
 serpent
 serveur
 sifflet
-singe
 soleil
 solide
 soupe

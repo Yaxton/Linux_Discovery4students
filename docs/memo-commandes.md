@@ -49,7 +49,7 @@ La version imprimable sur une page A4 est `docs/memo-commandes.html`.
 
 | Commande ou touche | Ce que ça fait |
 |---|---|
-| `Tab` | complète ce que tu es en train de taper |
+| `Tab` | complète ce que tu tapes (touche à gauche du A) |
 | `Flèche haut` | rappelle la commande précédente |
 | `Ctrl+C` | arrête la commande en cours |
 | `Ctrl+L` | efface l'écran |

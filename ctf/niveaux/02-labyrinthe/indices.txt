@@ -1,8 +1,10 @@
-Fouiller 200 dossiers à la main serait très long : la commande find le fait pour toi.
-Elle affiche le chemin du fichier, c'est-à-dire la suite de dossiers à traverser pour l'atteindre.
+Fouiller 200 dossiers à la main serait très long : find le fait pour toi.
+Cette commande affiche le chemin du fichier :
+la suite de dossiers à traverser pour l'atteindre.
 ---
-Reviens chez toi avec cd, puis tape : find missions/02-labyrinthe -name tresor.txt
-Recopie ensuite le chemin affiché derrière la commande cat.
+Reviens chez toi avec cd, puis tape :
+find missions/02-labyrinthe -name tresor.txt
+Tape ensuite cat, un espace, puis le chemin que find a affiché.
 ---
 Tape exactement ces commandes. La dernière lit le fichier que find a trouvé :
     cd

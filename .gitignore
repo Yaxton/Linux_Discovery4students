@@ -2,3 +2,5 @@ CLAUDE.local.md
 .env.lab
 dist/
 __pycache__/
+.env.lab.*
+!.env.lab.exemple

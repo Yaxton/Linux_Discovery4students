@@ -96,3 +96,37 @@ Quatre relecteurs (bootstrap, Ansible, banc de test, conformité à la spec), pu
 - **Proxy** : `--proxy` exclut désormais la machine elle-même (`no_proxy`). `sudo` ne transmettant pas `http_proxy`, la documentation dit de toujours passer par `--proxy`.
 - **Divers** : message d'échec qui nomme la vraie commande, liste des paquets optionnels absents triée (second passage stable), dernier essai d'`apt-get update` sans attente inutile.
 - **Banc de test** : nom de test inconnu refusé, test demandé sans résultat compté comme KO, preuve que les serveurs locaux servent bien l'arbre figé, commit installé comparé au commit servi, rapport débarrassé du nom de la cible et de toutes les adresses privées.
+
+## 28 novembre 2026 : installation à la main, dépannage, seconde relecture
+
+### Installation à la main et seconde base de test
+
+- **Installeur graphique déroulé écran par écran** sur la cible, avec du réseau, comme le jour J. Les écrans sont décrits dans `docs/jour-J.md`. Trois pièges relevés : l'installeur ne se lance pas tout seul (double clic sur l'icône du bureau), il propose de se mettre à jour (« Ignorer »), et **« Xubuntu Desktop » est coché par défaut** à la place de « Xubuntu Minimal ».
+- **Avec du réseau, l'installeur applique les mises à jour** (256 paquets ce jour-là) et installe les paquets de langue : la machine obtenue n'est pas celle de l'installation sans réseau (autre noyau, autre variante de clavier `latin9`, autre nom de machine).
+- **Seconde base de test** : cette installation à la main est gardée dans un second snapshot. `tools/lab-reset.sh` lit un autre fichier de paramètres par la variable `LAB_ENV`. Le cycle complet passe sur les deux bases ; le rapport de la seconde est `docs/rapport-tests-installation-en-ligne.md`.
+- **Vrai terminal graphique** : session du stagiaire ouverte à l'écran, terminal ouvert par Ctrl+Alt+T, bannière au prénom, `mission`, puis `ps aux | grep espion` tapé avec le tube en AltGr + 6. Dans la fenêtre de 80 colonnes, la ligne de l'espion passe à la ligne et le code est lisible en entier.
+
+### Dépannage : deux corrections annoncées ne marchaient pas
+
+Chaque correction de `docs/depannage.md` a été essayée sur la cible, panne provoquée exprès. Deux étaient fausses, dans le document comme dans les messages du bootstrap.
+
+- **Clavier** : `localectl set-x11-keymap fr` écrit dans `/etc/vconsole.conf`, alors que l'écran tient sa disposition de `/etc/default/keyboard`, par udev. Essai : après cette commande, l'écran reste en QWERTY. La correction est maintenant `sudo decouverte-admin clavier` (commande ajoutée, absente de la spec) : elle corrige le fichier et relance udev, l'effet est immédiat même dans une session ouverte. Tant que le clavier est faux, `setxkbmap fr` dépanne la session du tuteur.
+- **Horloge** : `timedatectl set-ntp true` ne fait rien quand le service de temps (chrony) tourne déjà, et celui-ci ne rattrape pas un grand écart en cours de route. Essai : horloge reculée de six mois, toujours fausse 40 secondes après. La correction est `sudo systemctl restart chrony` (à l'heure en moins de 15 secondes).
+- **Tests ajoutés** : T9 recule l'horloge de six mois, vérifie le refus, applique la correction annoncée, puis relance le bootstrap ; TA passe le clavier en `us`, vérifie l'avertissement, applique la correction annoncée et contrôle la disposition de l'écran de connexion.
+- **Avertissements rappelés dans le bilan** : un avertissement des contrôles préalables (clavier, mémoire) défilait hors de l'écran. Il est répété juste avant la ligne `BILAN`, avec sa correction.
+- **Proxy** : la correction de la section 3 n'a pas pu être essayée, le lab n'a pas de proxy. Elle le sera avec T11 (lot P2).
+
+### Seconde relecture par des agents indépendants (chasse aux codes)
+
+Cinq relecteurs (étanchéité, moteur, niveaux, lisibilité pour un élève de 3e, tests), puis un vérificateur par angle chargé de réfuter chaque constat : 37 constats, 32 confirmés, 5 rejetés. Tous les constats confirmés sont corrigés.
+
+- **Liens posés par le stagiaire (le plus grave)** : root écrivait, changeait des droits et lisait dans deux endroits qui appartiennent au stagiaire, son dossier `missions` et le dossier de sa progression. En y posant un lien vers un fichier de root, le stagiaire pouvait s'en faire donner la propriété à la relance suivante du bootstrap (jusqu'à `/etc/shadow`), ou faire afficher les codes par `decouverte-admin etat`. Désormais tout ce qui touche à ces deux endroits est fait sous l'identité du stagiaire, et seuls des fichiers ordinaires sont lus. T5 pose trois liens piégés et vérifie que rien de ce qui est à root ne change.
+- **Codes visibles un instant** : un code neuf passait par la ligne de commande d'`awk`, et le code des niveaux 5 et 8 par l'environnement d'un `cat` lancé au nom du stagiaire. Corrigé. Reste accepté : les installeurs des niveaux 1 et 2, lancés au nom du stagiaire, portent dans leur environnement le code qu'ils écrivent dans ses propres fichiers.
+- **`valider` et les accents** : en français, `a-z` d'une expression régulière contient les lettres accentuées. Un nombre tapé sans Maj (« éèé » pour 272) donnait « Ce n'est pas le bon code » au lieu du message sur les caractères. Corrigé et testé.
+- **Énoncés coupés par le bord de la fenêtre** : 31 lignes d'énoncé ou d'indice dépassaient 80 colonnes ; deux coupaient en deux une commande ou un chemin à recopier, et le code de la mission 2 s'affichait toujours sur deux lignes. Tous les textes tiennent maintenant en 79 colonnes, et T10 le contrôle.
+- **Énoncés précisés** : la mission 2 fait d'abord revenir chez soi (la mission 1 laisse l'élève dans un sous-dossier), la mission 4 redonne le chemin du journal, la mission 5 dit que `sudo` n'accepte que le chemin écrit en entier. Les phrases affichées par les missions ont retrouvé leurs accents.
+- **Chasse lancée depuis GameShell** : dans le terminal du jeu, le dossier personnel, `sudo` et `ps` sont modifiés, et cinq missions échouaient sans explication. `mission`, `indice` et `valider` demandent maintenant de quitter le jeu (`gsh exit`). Testé dans le jeu.
+- **Proxy déjà présent dans l'environnement** : les adresses de la machine elle-même n'y passent plus, avec ou sans l'option `--proxy`.
+- **Divers** : la touche Tab est située (« à gauche du A »), les tournures accordées au masculin sont devenues neutres, « mission 0 » ne s'affiche plus pendant l'entraînement, `decouverte-admin verifier` signale un moteur qui ne liste plus ses niveaux.
+- **Tests renforcés** : le contrôle du mot « aide » dans l'accueil ne pouvait pas échouer ; un bon code tapé avec des espaces n'était jamais essayé ; l'étanchéité ne fouillait pas `/dev/shm`.
+- **Constats rejetés** : indices 2 et 3 de la mission 7 trop proches (l'élève ne bute pas) ; mots en majuscules à expliquer (GameShell l'a fait le matin, la phrase est tout de même dans la mission 2) ; définir « serveur » à la mission 3 (une notion de plus) ; expliquer `.` et `..` à la mission 1 ; retirer des noms d'animaux de la liste de mots (affaire de goût). Par prudence, le seul mot « singe » a été retiré de la liste.

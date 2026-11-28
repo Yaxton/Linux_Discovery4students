@@ -48,7 +48,7 @@ systemctl enable vitrine.service >/dev/null 2>&1
 systemctl restart vitrine.service
 # Le service met un instant à ouvrir son port.
 for _ in $(seq 1 30); do
-    if curl -s -o /dev/null http://127.0.0.1:8080/; then
+    if curl -s --noproxy '*' -o /dev/null http://127.0.0.1:8080/; then
         exit 0
     fi
     sleep 0.5

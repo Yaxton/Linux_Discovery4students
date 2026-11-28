@@ -41,7 +41,7 @@ with open(os.environ["JOURNAL"], "w", encoding="utf-8") as journal:
         elif genre == "ERREUR":
             texte = f"ERREUR visite de {adresse} : page {random.choice(perdues)} introuvable"
         else:
-            texte = f"ALERTE connexion de l'ancien administrateur. Il a laisse ce code : {code}"
+            texte = f"ALERTE connexion de l'ancien administrateur. Voici son code : {code}"
         journal.write(f"{date} {texte}\n")
 PYTHON
 chown root:root /var/log/decouverte/serveur.log

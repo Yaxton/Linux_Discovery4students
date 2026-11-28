@@ -1,5 +1,6 @@
-Un programme en train de tourner s'appelle un processus. Un processus nommé espion tourne en ce moment.
-Le code est écrit dans sa ligne de commande : les mots qui ont servi à le lancer.
-Nouvelle commande :   ps aux   affiche tous les processus de la machine, un par ligne.
-La liste est longue : garde seulement les lignes qui parlent d'espion, avec un tube et grep.
+Un programme en train de tourner s'appelle un processus.
+Un processus nommé espion tourne en ce moment.
+Le code est dans sa ligne de commande : les mots qui ont servi à le lancer.
+Nouvelle commande :   ps aux   affiche la liste des processus, un par ligne.
+Elle est longue : garde les lignes qui parlent d'espion, avec un tube et grep.
 Rappel : le tube | se tape avec AltGr et 6.

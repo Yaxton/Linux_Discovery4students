@@ -93,3 +93,43 @@ EOF
         resultat T9 KO "verrou dpkg tenu au lancement : code $code (voir T9-verrou.txt)"
     fi
 }
+
+# Sur cible propre : horloge reculée de six mois. Le bootstrap doit refuser, et
+# la correction qu'il annonce doit suffire pour qu'il réussisse ensuite.
+t9_horloge() {
+    local code=0 ecart=999999 essai correction="sudo systemctl restart chrony"
+    titre "T9 : horloge fausse, refus puis correction annoncée"
+    cible 'sudo date -s "2026-06-01 09:00:00" >/dev/null && date "+horloge de la cible faussée : %F %T"'
+    lancer_bootstrap T9-horloge "" --prenom "$PRENOM_TEST" || code=$?
+    attendu_refus T9 T9-horloge 1 "Horloge système fausse" "horloge reculée de six mois" "$code"
+
+    if ! grep -qF -- "$correction" "$SORTIES/T9-horloge.txt"; then
+        resultat T9 KO "horloge fausse : la correction « $correction » n'est pas annoncée (voir T9-horloge.txt)"
+    else
+        cible "$correction"
+        for essai in $(seq 30); do
+            ecart=$(($(cible 'date +%s') - $(date +%s)))
+            if ((ecart > -120 && ecart < 120)); then
+                break
+            fi
+            sleep 2
+        done
+        if ((ecart > -120 && ecart < 120)); then
+            resultat T9 OK "horloge fausse : « $correction » remet la cible à l'heure (essai $essai sur 30, écart $ecart s)"
+        else
+            resultat T9 KO "horloge fausse : « $correction » ne remet pas la cible à l'heure (écart $ecart s)"
+        fi
+    fi
+    # Quoi qu'il arrive, la suite se joue avec une horloge juste.
+    if ((ecart <= -120 || ecart >= 120)); then
+        cible "sudo date -s @$(date +%s) >/dev/null"
+    fi
+
+    code=0
+    lancer_bootstrap T9-horloge-apres "" --prenom "$PRENOM_TEST" || code=$?
+    if ((code == 0)) && grep -q "^BILAN : OK" "$SORTIES/T9-horloge-apres.txt"; then
+        resultat T9 OK "horloge corrigée : le bootstrap relancé donne un bilan vert (${DUREE} s)"
+    else
+        resultat T9 KO "horloge corrigée : bootstrap relancé en échec, code $code (voir T9-horloge-apres.txt)"
+    fi
+}

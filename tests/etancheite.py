@@ -38,6 +38,9 @@ def lire_codes():
 def chercher_dans_les_fichiers(codes):
     """grep parcourt tout le système de fichiers ; les codes passent par son entrée."""
     racines = sorted("/" + nom for nom in os.listdir("/") if nom not in EXCLUS)
+    # /dev est exclu (périphériques), sauf sa mémoire partagée, où chacun peut écrire.
+    if os.path.isdir("/dev/shm"):
+        racines.append("/dev/shm")
     motifs = b"\n".join(codes.values()) + b"\n"
     resultat = subprocess.run(
         ["grep", "-r", "-a", "-l", "-s", "-F", "-D", "skip", "--null", "-f", "-", *racines],

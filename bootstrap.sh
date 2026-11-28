@@ -139,7 +139,12 @@ lire_options() {
     if [[ -n $PROXY ]]; then
         [[ $PROXY =~ ^https?://[^[:space:]]+$ ]] || abandonner "Proxy refusé : attendu http://hote:port."
         export http_proxy="$PROXY" https_proxy="$PROXY" HTTP_PROXY="$PROXY" HTTPS_PROXY="$PROXY"
-        export no_proxy="localhost,127.0.0.1,::1" NO_PROXY="localhost,127.0.0.1,::1"
+    fi
+    # Avec un proxy, donné par l'option ou déjà dans l'environnement, les
+    # adresses de cette machine (mission 8) ne doivent pas passer par lui.
+    if [[ -n ${http_proxy:-}${HTTP_PROXY:-}${https_proxy:-}${HTTPS_PROXY:-} ]]; then
+        export no_proxy="${no_proxy:+$no_proxy,}localhost,127.0.0.1,::1"
+        export NO_PROXY="$no_proxy"
     fi
 }
 
@@ -225,10 +230,13 @@ ouvrir_journal() {
 # --- Étape 1 : contrôles préalables (aucune modification du système) --------
 
 NB_KO_PREALABLES=0
+# Avertissements et leurs corrections, deux par deux, rappelés dans le bilan.
+AVERTISSEMENTS=()
 
 prealable_ok() { dire "  OK  $1"; }
 
 prealable_avertissement() {
+    AVERTISSEMENTS+=("$1" "$2")
     dire "  !!  $1"
     dire "      -> $2"
 }
@@ -241,6 +249,7 @@ prealable_ko() {
 
 controles_prealables() {
     NB_KO_PREALABLES=0
+    AVERTISSEMENTS=()
     prealable_systeme
     prealable_espace
     prealable_memoire
@@ -313,7 +322,7 @@ prealable_horloge() {
     maintenant=$(date +%s)
     if ((maintenant < HORLOGE_PLANCHER || maintenant > HORLOGE_PLANCHER + 3 * 365 * 86400)); then
         prealable_ko "Horloge système fausse : $(date '+%F %T')" \
-            "Règle l'heure : sudo timedatectl set-ntp true   (ou : sudo date -s 'AAAA-MM-JJ HH:MM')"
+            "Règle l'heure : sudo systemctl restart chrony   (ou, sans réseau : sudo date -s 'AAAA-MM-JJ HH:MM')"
     else
         prealable_ok "Horloge système : $(date '+%F %T')"
     fi
@@ -329,7 +338,7 @@ prealable_clavier() {
         prealable_ok "Clavier : $disposition"
     else
         prealable_avertissement "Clavier : disposition '${disposition:-inconnue}' au lieu de 'fr' (AZERTY)" \
-            "Corrige avec : sudo localectl set-x11-keymap fr   puis ferme et rouvre la session."
+            "Le bootstrap continue. À la fin, corrige avec : sudo decouverte-admin clavier"
     fi
 }
 
@@ -359,7 +368,7 @@ prealable_reseau() {
             ecart=$(($(date +%s) - date_http))
             if ((ecart > 43200 || ecart < -43200)); then
                 prealable_ko "Horloge décalée de $((ecart / 3600)) h par rapport au miroir apt" \
-                    "Règle l'heure : sudo timedatectl set-ntp true   (ou : sudo date -s 'AAAA-MM-JJ HH:MM')"
+                    "Règle l'heure : sudo systemctl restart chrony   (ou, sans réseau : sudo date -s 'AAAA-MM-JJ HH:MM')"
             fi
         fi
     else
@@ -591,7 +600,7 @@ nettoyer() {
 }
 
 bilan() {
-    local composant nb_ko nb_ko_total=0 duree absents=""
+    local composant nb_ko nb_ko_total=0 duree absents="" rang
     dire ""
     dire "================ BILAN ================"
     while read -r composant; do
@@ -617,13 +626,17 @@ bilan() {
     if [[ -n ${absents// /} ]]; then
         dire "!!  paquets optionnels non installés : $absents"
     fi
+    for ((rang = 0; rang < ${#AVERTISSEMENTS[@]}; rang += 2)); do
+        dire "!!  ${AVERTISSEMENTS[rang]}"
+        dire "    -> ${AVERTISSEMENTS[rang + 1]}"
+    done
 
     duree=$(($(date +%s) - DEBUT))
     dire "Ansible : ${RECAP_ANSIBLE:-pas de récapitulatif}"
     dire "Commit : $COMMIT    Durée : $((duree / 60)) min $((duree % 60)) s"
     dire ""
     if ((nb_ko_total == 0)); then
-        dire "BILAN : OK. La machine est prête. Ferme ta session, le stagiaire ouvre la session « stagiaire »."
+        dire "BILAN : OK. La machine est prête. Ferme ta session : le stagiaire choisit son prénom sur l'écran de connexion."
         exit 0
     fi
     dire "BILAN : KO. $nb_ko_total contrôle(s) en échec. Voir docs/depannage.md, corriger, puis relancer la même commande."

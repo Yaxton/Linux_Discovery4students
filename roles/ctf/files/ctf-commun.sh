@@ -75,6 +75,18 @@ ctf_noter() {
     printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$CTF_ETAT/journal"
 }
 
+# Dans le terminal de GameShell, « chez toi » est le monde du jeu, sudo est
+# désactivé et ps coupe ses lignes : les missions n'y sont pas faisables. Mieux
+# vaut le dire tout de suite que laisser le stagiaire chercher pourquoi.
+ctf_refuser_gameshell() {
+    if [[ -n ${GSH_ROOT:-} ]]; then
+        echo "Tu es encore dans le jeu GameShell : la chasse aux codes n'y marche pas."
+        echo "Quitte d'abord le jeu en tapant :   gsh exit"
+        echo "Puis tape de nouveau ta commande."
+        exit 3
+    fi
+}
+
 # Refuse d'aller plus loin si la progression n'est pas modifiable par l'appelant.
 ctf_exiger_progression() {
     if [[ ! -d $CTF_NIVEAUX || ! -r $CTF_EMPREINTES ]]; then

@@ -4,5 +4,9 @@ touche entree
 jusqu'a 15 mission 2\] \$
 taper gsh goal
 jusqu'a 15 mission 2\] \$
+# La chasse aux codes ne se joue pas depuis le jeu : la commande doit le dire.
+taper mission
+jusqu'a 15 Tu es encore dans le jeu GameShell
+jusqu'a 15 mission 2\] \$
 taper gsh exit
 attendre 8

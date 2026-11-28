@@ -59,6 +59,7 @@ t6_gameshell() {
         resultat T6 KO "reprise de la sauvegarde (voir T6-reprise.txt)"
     fi
     attendu T6 T6-reprise "Allez dans la cave" "la mission 2 s'affiche après reprise"
+    attendu T6 T6-reprise "Quitte d'abord le jeu en tapant :   gsh exit" "tapée dans GameShell, la commande mission demande de quitter le jeu d'abord"
 
     # Dans la fenêtre par défaut du terminal (24 lignes de 80 colonnes), l'énoncé
     # est plus long que l'écran : GameShell l'affiche page par page.

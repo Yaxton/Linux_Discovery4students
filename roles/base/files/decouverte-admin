@@ -23,6 +23,7 @@ Usage : sudo decouverte-admin <commande>
   reset        remet le jeu à zéro : nouveaux codes, progression effacée
   promouvoir   donne au stagiaire le grade d'administrateur (groupe sudo)
   retrograder  lui retire ce grade
+  clavier      règle le clavier en français (AZERTY) pour toutes les sessions
 EOF
 }
 
@@ -82,15 +83,29 @@ commande_verifier() {
 
 # --- Suivi du stagiaire -------------------------------------------------------
 
+# Affiche un fichier de la progression. Ce dossier appartient au stagiaire :
+# la lecture se fait sous son identité, et seulement s'il s'agit d'un fichier
+# ordinaire, pour que root ne suive jamais un lien qu'il y aurait posé.
+lire_progression() {
+    local fichier="$ETAT/etat/$1"
+    if [[ -f $fichier && ! -L $fichier ]]; then
+        runuser -u "$COMPTE" -- cat "$fichier" 2>/dev/null || true
+    fi
+}
+
 commande_etat() {
-    local maison sauvegarde
+    local maison sauvegarde indices
     echo "Stagiaire : ${PRENOM:-prénom non renseigné} (compte $COMPTE)"
     if membre_du_groupe "$COMPTE" sudo; then
         echo "Grade     : administrateur (promu, membre du groupe sudo)"
     else
         echo "Grade     : stagiaire (pas encore promu)"
     fi
-    maison=$(getent passwd "$COMPTE" | cut -d: -f6)
+    maison=$(getent passwd "$COMPTE" | cut -d: -f6) || maison=""
+    if [[ -z $maison ]]; then
+        echo "KO  Le compte $COMPTE n'existe pas sur cette machine : relance le bootstrap."
+        return 1
+    fi
     sauvegarde="$maison/gameshell/gameshell-save.sh"
     if [[ -f $sauvegarde ]]; then
         echo "GameShell : partie enregistrée le $(date -r "$sauvegarde" '+%d/%m à %H:%M')"
@@ -100,10 +115,11 @@ commande_etat() {
     echo
     if [[ -x /usr/local/bin/progression ]]; then
         runuser -u "$COMPTE" -- /usr/local/bin/progression
-        echo "Indices déjà vus sur la mission en cours : $(cat "$ETAT/etat/indices" 2>/dev/null || echo 0) sur 3"
+        indices=$(lire_progression indices | tr -dc '0-9' | head -c 3)
+        echo "Indices déjà vus sur la mission en cours : ${indices:-0} sur 3"
         echo
         echo "Dernières actions :"
-        tail -n 12 "$ETAT/etat/journal" 2>/dev/null | sed 's/^/  /'
+        lire_progression journal | tail -n 12 | sed 's/^/  /'
     fi
 }
 
@@ -133,6 +149,23 @@ commande_retrograder() {
     echo "OK  $COMPTE n'a plus le grade d'administrateur."
 }
 
+# --- Clavier ------------------------------------------------------------------
+
+# Le serveur graphique tient sa disposition de /etc/default/keyboard, par udev.
+# « localectl set-x11-keymap » écrit ailleurs et ne change rien à l'écran.
+commande_clavier() {
+    local fichier=/etc/default/keyboard
+    if [[ -f $fichier ]] && grep -q '^XKBLAYOUT=' "$fichier"; then
+        sed -i -e 's/^XKBLAYOUT=.*/XKBLAYOUT="fr"/' -e 's/^XKBVARIANT=.*/XKBVARIANT=""/' "$fichier"
+    else
+        printf 'XKBMODEL="pc105"\nXKBLAYOUT="fr"\nXKBVARIANT=""\nXKBOPTIONS=""\nBACKSPACE="guess"\n' >"$fichier"
+    fi
+    udevadm trigger --subsystem-match=input --action=change
+    udevadm settle --timeout=10 || true
+    echo "OK  Clavier réglé en français (AZERTY), pour toutes les sessions."
+    echo "    Si une session déjà ouverte reste en QWERTY, tape dedans : setxkbmap fr"
+}
+
 principal() {
     if (($# == 0)); then
         usage
@@ -154,6 +187,7 @@ principal() {
         reset) commande_reset ;;
         promouvoir) commande_promouvoir ;;
         retrograder) commande_retrograder ;;
+        clavier) commande_clavier ;;
         *)
             echo "Commande inconnue : $1" >&2
             usage >&2

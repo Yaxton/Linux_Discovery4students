@@ -1,5 +1,6 @@
 Regarde l'état du service : systemctl status balise
-La ligne « Active » indique inactive (dead) : il est arrêté. Si l'affichage reste figé, appuie sur q.
+La ligne « Active » indique inactive (dead) : il est arrêté.
+Si l'affichage reste figé, appuie sur q.
 ---
 Démarrer un service demande les droits de root : sudo systemctl start balise
 Vérifie avec systemctl status balise, puis lis le fichier /run/balise/code.txt

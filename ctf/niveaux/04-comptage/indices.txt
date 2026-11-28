@@ -1,5 +1,7 @@
-grep ERREUR suivi du nom du journal affiche toutes les lignes d'erreur. Il y en a beaucoup !
-Au lieu de les compter à la main, envoie-les à wc -l avec un tube.
+Affiche d'abord les lignes d'erreur :
+grep ERREUR /var/log/decouverte/serveur.log
+Il y en a beaucoup ! Au lieu de les compter à la main,
+envoie-les à wc -l avec un tube.
 ---
 La commande a cette forme : grep ERREUR FICHIER | wc -l
 Le tube | se tape avec AltGr et 6. Le code à valider est le nombre affiché.

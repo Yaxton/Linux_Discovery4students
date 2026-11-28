@@ -1,8 +1,10 @@
 Essaie d'abord : cat /srv/coffre/code-secret.txt
 La machine refuse. Regarde pourquoi avec : ls -l /srv/coffre
 ---
-Au début de la ligne, -rw------- veut dire : seul le propriétaire, root, peut lire et écrire.
+Au début de la ligne, -rw------- veut dire :
+seul le propriétaire, root, peut lire et écrire.
 Place sudo devant ta commande cat pour la lancer en tant que root.
+Garde le chemin en entier : /srv/coffre/code-secret.txt
 ---
 Tape exactement :
     sudo cat /srv/coffre/code-secret.txt

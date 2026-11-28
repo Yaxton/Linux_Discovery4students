@@ -37,6 +37,12 @@ controler_niveaux() {
         if ((lignes > 6 || sections != 3 || commandes < 1)) || [[ ! -s $dossier/niveau.conf || ! -s $dossier/secret.conf ]]; then
             nb_ko=1
         fi
+        # La fenêtre du terminal fait 80 colonnes : au-delà de 79, une ligne est
+        # coupée n'importe où, parfois au milieu d'une commande à recopier.
+        if LC_ALL=C.UTF-8 grep -nE '^.{80,}$' "$dossier/mission.txt" "$dossier/indices.txt"; then
+            echo "$(basename "$dossier") : ligne(s) de plus de 79 colonnes"
+            nb_ko=1
+        fi
     done
     ((nb_ko == 0))
 }
@@ -95,7 +101,7 @@ t10_qualite() {
     fi
 
     if controler_niveaux >>"$sortie" 2>&1; then
-        resultat T10 OK "niveaux du CTF : énoncés de 6 lignes au plus, trois indices, une commande dans le troisième"
+        resultat T10 OK "niveaux du CTF : énoncés de 6 lignes au plus, lignes de 79 colonnes au plus, trois indices, une commande dans le troisième"
     else
         resultat T10 KO "niveaux du CTF : forme incorrecte (voir T10.txt)"
     fi

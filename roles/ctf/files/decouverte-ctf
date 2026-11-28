@@ -117,8 +117,9 @@ generer_codes() {
                 echo "Code refusé pour le niveau $numero." >&2
                 return 1
             }
-            # Chaque code doit être différent de tous les autres.
-            if ! awk -v code="$code" '$2 == code { trouve = 1 } END { exit !trouve }' "$CODES"; then
+            # Chaque code doit être différent de tous les autres. Il est passé à
+            # awk par l'environnement, jamais par la ligne de commande.
+            if ! CODE_TIRE="$code" awk '$2 == ENVIRON["CODE_TIRE"] { trouve = 1 } END { exit !trouve }' "$CODES"; then
                 break
             fi
             essais=$((essais + 1))
@@ -228,22 +229,34 @@ poser_niveaux() {
     done < <(dossiers_niveaux)
 }
 
-# La progression appartient au stagiaire. On ne crée que ce qui manque.
+# La progression appartient au stagiaire. On ne crée que ce qui manque, et sous
+# son identité : root n'écrit rien dans ce dossier, pour ne jamais suivre un
+# lien que le stagiaire y aurait posé. Ce qui n'est pas un fichier ordinaire
+# (lien, dossier, tube) est remplacé.
 preparer_progression() {
-    local fichier
+    local refait
     install -d -m 0755 -o "$COMPTE" -g "$COMPTE" "$ETAT/etat"
-    for fichier in niveau indices; do
-        if [[ ! -e $ETAT/etat/$fichier ]]; then
-            printf '0\n' >"$ETAT/etat/$fichier"
-            MODIFIE=oui
+    refait=$(
+        runuser -u "$COMPTE" -- sh -s "$ETAT/etat" <<'STAGIAIRE'
+umask 022
+cd "$1" || exit 1
+for fichier in niveau indices journal; do
+    if [ -L "$fichier" ] || [ ! -f "$fichier" ]; then
+        rm -rf -- "$fichier"
+        if [ "$fichier" = journal ]; then
+            : >"$fichier"
+        else
+            printf '0\n' >"$fichier"
         fi
-    done
-    if [[ ! -e $ETAT/etat/journal ]]; then
-        : >"$ETAT/etat/journal"
+        echo "$fichier"
+    fi
+    chmod 0644 "$fichier"
+done
+STAGIAIRE
+    )
+    if [[ -n $refait ]]; then
         MODIFIE=oui
     fi
-    chown "$COMPTE:$COMPTE" "$ETAT/etat/niveau" "$ETAT/etat/indices" "$ETAT/etat/journal"
-    chmod 0644 "$ETAT/etat/niveau" "$ETAT/etat/indices" "$ETAT/etat/journal"
 }
 
 commande_installer() {
@@ -262,7 +275,10 @@ commande_installer() {
 commande_reinitialiser() {
     rm -f "$CODES" "$EMPREINTES"
     rm -rf "$POSES"
-    rm -f "$ETAT/etat/niveau" "$ETAT/etat/indices" "$ETAT/etat/journal"
+    # Dossier du stagiaire : c'est lui qui efface, voir preparer_progression.
+    if [[ -d $ETAT/etat ]]; then
+        runuser -u "$COMPTE" -- rm -rf -- "$ETAT/etat/niveau" "$ETAT/etat/indices" "$ETAT/etat/journal"
+    fi
     commande_installer
 }
 
@@ -308,7 +324,7 @@ principal() {
         echo "Niveaux introuvables dans $SOURCE." >&2
         exit 1
     fi
-    MAISON=$(getent passwd "$COMPTE" | cut -d: -f6)
+    MAISON=$(getent passwd "$COMPTE" | cut -d: -f6) || MAISON=""
     if [[ -z $MAISON || ! -d $MAISON ]]; then
         echo "Compte $COMPTE introuvable." >&2
         exit 1

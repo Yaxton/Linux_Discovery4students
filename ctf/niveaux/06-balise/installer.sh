@@ -11,7 +11,7 @@ set -Eeuo pipefail
 umask 022
 case "${1:-}" in
     publier)
-        printf 'Balise allumee. Le code de la mission 6 est : %s\n' "$(/usr/local/sbin/decouverte-ctf code 6)" >/run/balise/code.txt
+        printf 'Balise allumée. Le code de la mission 6 est : %s\n' "$(/usr/local/sbin/decouverte-ctf code 6)" >/run/balise/code.txt
         ;;
     veiller)
         while :; do
