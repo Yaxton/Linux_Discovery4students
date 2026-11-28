@@ -6,8 +6,11 @@ DUREE_T1=0
 DUREE_T2=0
 
 # Empreinte de tout ce qui ne doit pas bouger entre deux passages.
+# Rend une ligne vide si rien n'a pu être relevé : une comparaison de deux
+# relevés vides ne doit pas passer pour une réussite.
 empreinte_etat() {
-    cible 'sudo find /var/lib/decouverte -type f -print0 | sudo sort -z | sudo xargs -0 sha256sum | sha256sum'
+    # shellcheck disable=SC2016
+    cible 'set -o pipefail; n=$(sudo find /var/lib/decouverte -type f | wc -l); [ "$n" -gt 0 ] && sudo find /var/lib/decouverte -type f -print0 | sudo sort -z | sudo xargs -0 -r sha256sum | sha256sum' 2>/dev/null || true
 }
 
 t1_bootstrap() {
@@ -20,6 +23,12 @@ t1_bootstrap() {
     else
         resultat T1 KO "code de retour $code (voir T1.txt)"
         return 1
+    fi
+    # Le commit installé sur la cible est bien celui que le cycle a figé.
+    if grep -qF "Commit : ${COMMIT_TEST:0:7}" "$SORTIES/T1.txt"; then
+        resultat T1 OK "le commit installé sur la cible est celui servi par le cycle"
+    else
+        resultat T1 KO "le commit affiché au bilan n'est pas celui servi par le cycle (${COMMIT_TEST:0:7})"
     fi
     if ((DUREE <= 300)); then
         resultat T1 OK "objectif de durée tenu : ${DUREE} s pour 300 s au plus"

@@ -11,7 +11,10 @@ controle "le répertoire des secrets est réservé à root" a_pour_droits "$ETAT
 controle "aucun fichier temporaire d'Ansible ne reste" test ! -e /root/.ansible
 
 composant "paquets"
-while read -r paquet; do
-    [[ -n $paquet ]] || continue
-    controle "le paquet $paquet est installé" paquet_installe "$paquet"
-done <"$PARTAGE/paquets-requis.txt"
+controle "la liste des paquets requis est en place" test -r "$PARTAGE/paquets-requis.txt"
+if [[ -r $PARTAGE/paquets-requis.txt ]]; then
+    while read -r paquet; do
+        [[ -n $paquet ]] || continue
+        controle "le paquet $paquet est installé" paquet_installe "$paquet"
+    done <"$PARTAGE/paquets-requis.txt"
+fi

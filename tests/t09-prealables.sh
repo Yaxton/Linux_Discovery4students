@@ -37,13 +37,21 @@ t9_prealables() {
         >"$SORTIES/T9-sans-root.txt" 2>&1 || code=$?
     attendu_refus T9 T9-sans-root 2 "doit être lancé en root" "lancement sans sudo" "$code"
 
-    code=0
-    cible_tunnel "wget -qO- $URL_BOOTSTRAP | head -c 6000 | sudo bash -s -- --prenom $PRENOM_TEST" \
-        >"$SORTIES/T9-tronque.txt" 2>&1 || code=$?
-    if ((code != 0)) && ! grep -q '^\[1/' "$SORTIES/T9-tronque.txt"; then
-        resultat T9 OK "téléchargement tronqué : rien n'est exécuté (code $code)"
+    # Téléchargement coupé : au milieu du fichier, puis à plusieurs endroits de la
+    # dernière ligne. Rien ne doit s'exécuter : aucune étape ne doit s'afficher.
+    local taille coupe nb_executes=0
+    taille=$(wc -c <"$SERVEUR_DIR/bootstrap.sh")
+    : >"$SORTIES/T9-tronque.txt"
+    for coupe in 6000 $((taille - 30)) $((taille - 20)) $((taille - 12)) $((taille - 6)) $((taille - 2)); do
+        echo "--- coupure à l'octet $coupe sur $taille" >>"$SORTIES/T9-tronque.txt"
+        cible_tunnel "wget -qO- $URL_BOOTSTRAP | head -c $coupe | sudo bash -s -- --prenom $PRENOM_TEST" \
+            >>"$SORTIES/T9-tronque.txt" 2>&1 || true
+    done
+    nb_executes=$(grep -c '^\[1/' "$SORTIES/T9-tronque.txt" || true)
+    if ((nb_executes == 0)); then
+        resultat T9 OK "téléchargement tronqué (6 coupures, dont 5 dans la dernière ligne) : rien n'est exécuté"
     else
-        resultat T9 KO "téléchargement tronqué : le script a commencé à s'exécuter (voir T9-tronque.txt)"
+        resultat T9 KO "téléchargement tronqué : le script a commencé à s'exécuter $nb_executes fois (voir T9-tronque.txt)"
     fi
 
     code=0

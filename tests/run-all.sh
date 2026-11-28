@@ -51,7 +51,17 @@ TESTS="${TESTS:-T10 T9 T1 T2 T3 T5 T6 TA}"
 DEBUT_CYCLE=$(date +%s)
 MEDIA_INFO="non relevé"
 
+TESTS_CONNUS="T10 T9 T1 T2 T3 T5 T6 TA"
+
 demande() { [[ " $TESTS " == *" $1 "* ]]; }
+
+# Un nom de test inconnu ne doit pas donner un cycle vert qui n'a rien exécuté.
+for test_demande in $TESTS; do
+    if [[ " $TESTS_CONNUS " != *" $test_demande "* ]]; then
+        echo "Test inconnu : $test_demande (connus : $TESTS_CONNUS ; T4 fait partie de T3)." >&2
+        exit 2
+    fi
+done
 
 remise_a_zero() {
     titre "Remise à zéro de la cible"
@@ -166,6 +176,7 @@ derouler() {
     if demande TA; then
         ta_accueil
         ta_optionnel_absent
+        ta_prenom_compose
     fi
 
     if demande T6; then
@@ -177,6 +188,14 @@ derouler() {
         remise_a_zero
         t9_verrou
     fi
+
+    # Chaque test demandé doit avoir rendu au moins un résultat.
+    local test_demande
+    for test_demande in $TESTS; do
+        if ! grep -q "^$test_demande"$'\t' "$RESULTATS"; then
+            resultat "$test_demande" KO "test demandé mais aucun résultat produit"
+        fi
+    done
 
     ecrire_rapport
     titre "Bilan du cycle"

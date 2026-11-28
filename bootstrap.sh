@@ -37,6 +37,7 @@ principal() {
     COMMIT="inconnu"
     RECAP_ANSIBLE=""
     SORTIE_VERIFICATION=""
+    COMMANDE_EN_COURS=""
     DEBUT=$(date +%s)
 
     export LC_ALL=C.UTF-8
@@ -131,9 +132,14 @@ lire_options() {
     if [[ -z $MOT_DE_PASSE || $MOT_DE_PASSE == *$'\n'* ]]; then
         abandonner "Mot de passe refusé : il ne peut pas être vide."
     fi
+    # Ansible lirait ces suites de caractères comme des instructions de gabarit.
+    if [[ $MOT_DE_PASSE == *'{{'* || $MOT_DE_PASSE == *'{%'* || $MOT_DE_PASSE == *'{#'* ]]; then
+        abandonner "Mot de passe refusé : il ne doit contenir ni {{ ni {% ni {#."
+    fi
     if [[ -n $PROXY ]]; then
         [[ $PROXY =~ ^https?://[^[:space:]]+$ ]] || abandonner "Proxy refusé : attendu http://hote:port."
         export http_proxy="$PROXY" https_proxy="$PROXY" HTTP_PROXY="$PROXY" HTTPS_PROXY="$PROXY"
+        export no_proxy="localhost,127.0.0.1,::1" NO_PROXY="localhost,127.0.0.1,::1"
     fi
 }
 
@@ -167,7 +173,9 @@ etape() {
 # Exécute une commande, sortie dans le journal uniquement.
 executer() {
     journaliser "+ $*"
+    COMMANDE_EN_COURS="$*"
     "$@" >>"$JOURNAL" 2>&1
+    COMMANDE_EN_COURS=""
 }
 
 # Appelée par le piège ERR posé dans principal.
@@ -175,6 +183,9 @@ executer() {
 sur_erreur() {
     local code="$1" ligne="$2" commande="$3"
     trap - ERR
+    if [[ -n $COMMANDE_EN_COURS ]]; then
+        commande="$COMMANDE_EN_COURS"
+    fi
     printf '\nKO  Étape %s/%s (%s) : échec.\n' "$ETAPE" "$NB_ETAPES" "$TITRE_ETAPE"
     printf '    Commande : %s (code %s, ligne %s)\n' "$commande" "$code" "$ligne"
     if [[ -n $REMEDE ]]; then
@@ -469,8 +480,12 @@ mettre_a_jour_index() {
             dire "  OK  Index des paquets à jour."
             return 0
         fi
-        dire "  Essai $essai sur 3 en échec, nouvelle tentative dans 10 secondes..."
-        sleep 10
+        if ((essai < 3)); then
+            dire "  Essai $essai sur 3 en échec, nouvelle tentative dans 10 secondes..."
+            sleep 10
+        else
+            dire "  Essai 3 sur 3 en échec."
+        fi
     done
     return 1
 }
@@ -548,13 +563,21 @@ PYTHON
 # --- Étapes 7 et 8 : vérification, nettoyage ------------------------------------
 
 verifier_machine() {
-    local code=0
+    local code=0 nb_ok nb_ko
     SORTIE_VERIFICATION=$(/usr/local/sbin/decouverte-admin verifier 2>&1) || code=$?
     printf '%s\n' "$SORTIE_VERIFICATION" >>"$JOURNAL"
-    if ((code == 0)); then
-        dire "  OK  $(printf '%s\n' "$SORTIE_VERIFICATION" | grep -c '^OK ') contrôles passés."
+    nb_ok=$(printf '%s\n' "$SORTIE_VERIFICATION" | grep -c '^OK  ' || true)
+    nb_ko=$(printf '%s\n' "$SORTIE_VERIFICATION" | grep -c '^KO  ' || true)
+    # Une vérification interrompue (code non nul sans ligne KO, ou pas de ligne
+    # finale) ne doit jamais passer pour un bilan vert.
+    if ! printf '%s\n' "$SORTIE_VERIFICATION" | grep -q '^BILAN : ' || { ((code != 0)) && ((nb_ko == 0)); }; then
+        SORTIE_VERIFICATION+=$'\n'"KO  vérification : interrompue avant la fin (code $code), voir le journal"
+        nb_ko=$((nb_ko + 1))
+    fi
+    if ((nb_ko == 0)); then
+        dire "  OK  $nb_ok contrôles passés."
     else
-        dire "  KO  $(printf '%s\n' "$SORTIE_VERIFICATION" | grep -c '^KO ') contrôle(s) en échec (détail dans le bilan)."
+        dire "  KO  $nb_ko contrôle(s) en échec (détail dans le bilan)."
     fi
 }
 
@@ -607,4 +630,6 @@ bilan() {
     exit 1
 }
 
-principal "$@"
+# Un groupe entre accolades : si cette ligne est coupée, bash refuse tout le fichier.
+# shellcheck disable=SC2317
+{ principal "$@"; exit "$?"; }

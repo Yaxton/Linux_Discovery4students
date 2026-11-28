@@ -6,6 +6,7 @@
 scripts_shell() {
     local fichier
     git -C "$RACINE" ls-files -co --exclude-standard | while read -r fichier; do
+        [[ -f $RACINE/$fichier ]] || continue
         case "$fichier" in
             third_party/*) continue ;;
             *.sh)
@@ -81,6 +82,7 @@ t10_qualite() {
 
     nb_ko=0
     while read -r fichier; do
+        [[ -f $RACINE/$fichier ]] || continue
         if ! python3 -m py_compile "$RACINE/$fichier" >>"$sortie" 2>&1; then
             nb_ko=$((nb_ko + 1))
         fi

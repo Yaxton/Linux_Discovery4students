@@ -15,9 +15,9 @@
     group: root
     mode: "0755"
 
-- name: Écrire le message d'accueil des terminaux
-  ansible.builtin.template:
-    src: accueil.sh.j2
+- name: Installer le message d'accueil des terminaux
+  ansible.builtin.copy:
+    src: accueil.sh
     dest: "{{ decouverte_config }}/accueil.sh"
     owner: root
     group: root

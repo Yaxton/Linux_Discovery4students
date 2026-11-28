@@ -3,7 +3,7 @@
   ansible.builtin.assert:
     that:
       - decouverte_prenom is string
-      - decouverte_prenom == '' or decouverte_prenom is match("^[^\W\d_][^\W\d_ '\-]{0,29}$")
+      - decouverte_prenom == '' or decouverte_prenom is match("^[^\W\d_](?:[^\W\d_]|[ '\-]){0,29}$")
     fail_msg: "Prénom refusé : des lettres, espaces, tirets ou apostrophes, 30 caractères au plus."
     quiet: true
 

@@ -33,4 +33,4 @@
   vars:
     gadgets_absents: >-
       {{ (decouverte_paquets_optionnels + decouverte_paquets_optionnels_en_plus)
-         | difference(ansible_facts.packages.keys() | list) }}
+         | difference(ansible_facts.packages.keys() | list) | sort }}

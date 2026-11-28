@@ -64,11 +64,13 @@ figer_arbre() {
     rm -f "$index"
     arbre=$(
         export GIT_INDEX_FILE="$index"
-        git -C "$RACINE" read-tree HEAD
-        git -C "$RACINE" add -A
-        git -C "$RACINE" write-tree
-    )
+        git -C "$RACINE" read-tree HEAD && git -C "$RACINE" add -A && git -C "$RACINE" write-tree
+    ) || arbre=""
     rm -f "$index"
+    if [[ ! $arbre =~ ^[0-9a-f]{40}$ ]]; then
+        echo "KO  Impossible de figer l'arbre de travail : rien ne peut être servi à la cible." >&2
+        return 1
+    fi
     COMMIT_TEST=$(git -C "$RACINE" commit-tree "$arbre" -p HEAD -m "Instantané de test")
     git -C "$RACINE" update-ref "$REF_TEST" "$COMMIT_TEST"
     if [[ $arbre == "$(git -C "$RACINE" rev-parse 'HEAD^{tree}')" ]]; then
@@ -82,15 +84,28 @@ servir_demarrer() {
     figer_arbre
     SERVEUR_DIR=$(mktemp -d)
     git -C "$RACINE" show "$REF_TEST:bootstrap.sh" >"$SERVEUR_DIR/bootstrap.sh"
+    # Les serveurs ne doivent pas hériter du verrou du cycle (descripteur 9).
     python3 -m http.server "$PORT_HTTP" --bind 127.0.0.1 --directory "$SERVEUR_DIR" \
-        >"$SORTIES/serveur-http.log" 2>&1 &
+        >"$SORTIES/serveur-http.log" 2>&1 9>&- &
     PID_HTTP=$!
     git daemon --reuseaddr --listen=127.0.0.1 --port="$PORT_GIT" \
         --base-path="$(dirname "$RACINE")" --export-all "$RACINE" \
-        >"$SORTIES/serveur-git.log" 2>&1 &
+        >"$SORTIES/serveur-git.log" 2>&1 9>&- &
     PID_GIT=$!
     sleep 1
-    kill -0 "$PID_HTTP" "$PID_GIT"
+    # Preuve de service : c'est bien l'arbre figé qui est servi, par nos deux serveurs.
+    if ! kill -0 "$PID_HTTP" || ! kill -0 "$PID_GIT"; then
+        echo "KO  Un serveur local n'a pas démarré (port $PORT_HTTP ou $PORT_GIT déjà pris ?)." >&2
+        return 1
+    fi
+    if [[ $(wget -qO- "http://127.0.0.1:$PORT_HTTP/bootstrap.sh" | sha256sum) != "$(sha256sum <"$SERVEUR_DIR/bootstrap.sh")" ]]; then
+        echo "KO  Le serveur HTTP local ne sert pas le bootstrap.sh figé." >&2
+        return 1
+    fi
+    if [[ $(git ls-remote "git://127.0.0.1:$PORT_GIT/$(basename "$RACINE")" "$REF_TEST" | cut -f1) != "$COMMIT_TEST" ]]; then
+        echo "KO  Le serveur git local ne sert pas le commit de test." >&2
+        return 1
+    fi
 }
 
 servir_arreter() {
@@ -107,10 +122,14 @@ servir_arreter() {
 # lancer_bootstrap <nom de sortie> <variables en plus> [options de bootstrap.sh]
 # Écrit la sortie dans $SORTIES/<nom>.txt, renseigne DUREE, rend le code de retour.
 lancer_bootstrap() {
-    local nom="$1" variables="$2" debut code=0
+    local nom="$1" variables="$2" debut code=0 options=""
     shift 2
+    # Chaque option est protégée : un prénom peut contenir une espace ou une apostrophe.
+    if (($# > 0)); then
+        options=$(printf '%q ' "$@")
+    fi
     debut=$(date +%s)
-    cible_tunnel "set -o pipefail; wget -qO- $URL_BOOTSTRAP | sudo env DECOUVERTE_REPO_URL=$URL_DEPOT DECOUVERTE_REF=$REF_TEST $variables bash -s -- $*" \
+    cible_tunnel "set -o pipefail; wget -qO- $URL_BOOTSTRAP | sudo env DECOUVERTE_REPO_URL=$URL_DEPOT DECOUVERTE_REF=$REF_TEST $variables bash -s -- $options" \
         >"$SORTIES/$nom.txt" 2>&1 || code=$?
     DUREE=$(($(date +%s) - debut))
     return "$code"
@@ -146,6 +165,10 @@ assainir() {
     fi
     sed -E \
         -e "s/@$NOM_CIBLE\b/@cible/g" \
+        -e "s/\b$CIBLE\b/<cible>/g" \
         -e 's/\b192\.168\.[0-9]{1,3}\.[0-9]{1,3}\b/<adresse du lab>/g' \
+        -e 's/\b10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\b/<adresse du lab>/g' \
+        -e 's/\b172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}\b/<adresse du lab>/g' \
+        -e 's/\bfe80:[0-9a-fA-F:]+/<adresse du lab>/g' \
         -e 's/\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b/<adresse du lab>/g'
 }

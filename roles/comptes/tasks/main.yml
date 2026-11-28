@@ -19,13 +19,23 @@
   changed_when: false
   failed_when: false
 
+- name: Lire l'état du mot de passe du compte
+  ansible.builtin.command:
+    cmd: passwd -S {{ decouverte_compte }}
+  register: comptes_etat_mdp
+  changed_when: false
+
+# Reposé si la valeur demandée a changé, ou si le compte n'a plus de mot de
+# passe utilisable (compte recréé, mot de passe verrouillé).
 - name: Poser le mot de passe du stagiaire
   ansible.builtin.command:
     cmd: chpasswd
     stdin: "{{ decouverte_compte }}:{{ decouverte_mot_de_passe }}"
   no_log: true
   changed_when: true
-  when: comptes_empreinte_posee.stdout != comptes_empreinte_demandee
+  when: >-
+    comptes_empreinte_posee.stdout != comptes_empreinte_demandee
+    or comptes_etat_mdp.stdout.split()[1] != 'P'
 
 - name: Garder l'empreinte du mot de passe posé
   ansible.builtin.copy:

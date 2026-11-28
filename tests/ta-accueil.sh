@@ -58,3 +58,23 @@ ta_optionnel_absent() {
         resultat TA KO "paquet optionnel introuvable : code $code (voir TA-optionnel-absent.txt)"
     fi
 }
+
+# Un prénom composé, avec accent, tiret, espace et apostrophe, doit traverser
+# toute la chaîne : options du bootstrap, Ansible, accueil du terminal.
+ta_prenom_compose() {
+    local code=0 prenom="Zoé-Lou d'Arc" sortie="$SORTIES/TA-terminal-prenom-compose.txt"
+    titre "TA : prénom composé, accentué, avec espace et apostrophe"
+    lancer_bootstrap TA-prenom-compose "" --prenom "$prenom" || code=$?
+    en_stagiaire "python3 $DOSSIER_TESTS/pilote-pty.py /home/stagiaire $DOSSIER_TESTS/terminal.scenario -- bash" >"$sortie" 2>&1 || true
+    if ((code == 0)) && grep -q "^BILAN : OK" "$SORTIES/TA-prenom-compose.txt" && grep -qF "Bonjour $prenom !" "$sortie"; then
+        resultat TA OK "prénom « $prenom » : bilan vert, et l'accueil du terminal l'affiche tel quel"
+    else
+        resultat TA KO "prénom « $prenom » : code $code (voir TA-prenom-compose.txt et TA-terminal-prenom-compose.txt)"
+    fi
+    # Retour au prénom de test pour la suite du cycle.
+    code=0
+    lancer_bootstrap TA-prenom-retour "" --prenom "$PRENOM_TEST" || code=$?
+    if ((code != 0)); then
+        resultat TA KO "retour au prénom de test : code $code (voir TA-prenom-retour.txt)"
+    fi
+}

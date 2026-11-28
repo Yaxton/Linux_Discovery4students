@@ -84,3 +84,15 @@ shellcheck 0.11.0, ansible-core 2.20.1 (la même version que sur la cible), ansi
 
 - **Session du stagiaire** : les tests prennent son identité par `su -`, qui donne le même environnement qu'une vraie ouverture de session. `sudo -i` retire `/usr/games` du `PATH` et cachait donc quatre gadgets.
 - **Faux pas corrigés en route** : le solveur exportait `COLUMNS=80`, ce qui faisait couper la sortie de `ps` même derrière un tube, alors qu'un vrai terminal n'exporte pas cette variable (un test rejoue désormais la mission 7 dans un vrai pseudo-terminal de 80 colonnes) ; les scripts déposés dans `/tmp` disparaissent au redémarrage ; `fileglob` d'Ansible n'accepte pas de joker dans un nom de dossier, d'où un fichier sudoers vide au premier essai (détecté par `verifier`).
+
+### Première relecture par des agents indépendants (lot 1)
+
+Quatre relecteurs (bootstrap, Ansible, banc de test, conformité à la spec), puis un vérificateur par angle chargé de réfuter chaque constat : 25 constats confirmés, 3 rejetés. Tous les constats confirmés sont corrigés.
+
+- **Prénom composé refusé par Ansible (bloquant)** : le contrôle du prénom côté Ansible refusait l'espace, le tiret et l'apostrophe que `bootstrap.sh` accepte. « Jean-Pierre » aurait fait échouer l'étape 6 le jour J. Corrigé, et le cycle passe désormais un bootstrap avec le prénom « Zoé-Lou d'Arc ». Le message d'accueil ne contient plus le prénom dans son code : il le lit dans les paramètres de la journée.
+- **Verdict de la vérification** : un arrêt anormal de `decouverte-admin verifier` sans ligne `KO` aurait donné un bilan vert. Tout code de retour non nul, ou l'absence de la ligne finale, compte maintenant comme un KO.
+- **Téléchargement tronqué (B2)** : la dernière ligne du bootstrap est un groupe entre accolades. Une coupure juste après le mot `principal` lançait le script sans ses options. Le test coupe maintenant à six endroits, dont cinq dans la dernière ligne.
+- **Mot de passe** : refusé s'il contient `{{`, `{%` ou `{#`, qu'Ansible lirait comme des instructions de gabarit. Il est reposé aussi quand le compte n'a plus de mot de passe utilisable.
+- **Proxy** : `--proxy` exclut désormais la machine elle-même (`no_proxy`). `sudo` ne transmettant pas `http_proxy`, la documentation dit de toujours passer par `--proxy`.
+- **Divers** : message d'échec qui nomme la vraie commande, liste des paquets optionnels absents triée (second passage stable), dernier essai d'`apt-get update` sans attente inutile.
+- **Banc de test** : nom de test inconnu refusé, test demandé sans résultat compté comme KO, preuve que les serveurs locaux servent bien l'arbre figé, commit installé comparé au commit servi, rapport débarrassé du nom de la cible et de toutes les adresses privées.
