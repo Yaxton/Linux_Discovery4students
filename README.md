@@ -2,7 +2,7 @@
 
 Ce dépôt prépare en une seule commande une machine virtuelle Linux pour la journée d'un stagiaire de 3e : un jeu pour apprendre le terminal le matin, une chasse aux codes en autonomie l'après-midi, un mémo des commandes.
 
-Le jour J, personne ne peut déboguer. Tout ce qui est décrit ici a donc été exécuté sur une machine identique, depuis un état propre, par une boucle de test automatique. Les sorties réelles sont dans [`docs/rapport-tests.md`](docs/rapport-tests.md).
+Le jour J, personne ne peut déboguer. Tout ce qui est décrit ici a donc été exécuté sur une machine identique, depuis un état propre, par une boucle de test automatique. Les sorties réelles sont dans [`docs/rapport-tests.md`](docs/rapport-tests.md), avec la liste de ce qui reste à valider à la main.
 
 ## Ce que le stagiaire trouve sur la machine
 
@@ -25,7 +25,7 @@ Le jour J, personne ne peut déboguer. Tout ce qui est décrit ici a donc été 
 | Fichier | `xubuntu-26.04.1-desktop-amd64.iso` |
 | SHA256 | `0cd5160f72ae6b7a26be7a29248b60cbd579b9e6aa8fbd274e95264da0ade43d` |
 | Téléchargement | https://cdimage.ubuntu.com/xubuntu/releases/26.04.1/release/xubuntu-26.04.1-desktop-amd64.iso |
-| Choix à l'installation | français, clavier français, installation « Xubuntu Minimal » |
+| Choix à l'installation | français, clavier français, installation « Xubuntu Minimal » (l'installation complète « Xubuntu Desktop », cochée par défaut, passe aussi tous les tests) |
 
 Le bootstrap refuse toute autre version du système.
 
@@ -44,14 +44,14 @@ La procédure complète, écran par écran, est dans [`docs/jour-J.md`](docs/jou
 
 Options du bootstrap : `--prenom PRENOM`, `--mot-de-passe MOT`, `--proxy URL`. Relancer la même commande ne casse rien : les codes et la progression sont conservés.
 
-En cas de bilan rouge, chaque ligne `KO` dit quoi faire. Les pannes probables et leur correction en une commande sont dans [`docs/depannage.md`](docs/depannage.md).
+En cas d'échec, une ligne `KO` dit ce qui ne va pas, suivie de sa correction quand il y en a une. Les pannes probables et leur correction en une commande sont dans [`docs/depannage.md`](docs/depannage.md).
 
 ## Durées mesurées
 
 | Mesure | Durée | Objectif |
 |---|---|---|
-| Bootstrap en ligne sur machine propre | 35 à 42 s | moins de 5 min |
-| Second passage (rien à faire) | 11 à 13 s | |
+| Bootstrap en ligne sur machine propre | 39 à 45 s | moins de 5 min |
+| Second passage (rien à faire) | 19 à 21 s | |
 
 Ces durées sont celles du lab de test, sur une connexion rapide. Le bootstrap télécharge des paquets : compter davantage sur une connexion lente.
 
@@ -66,6 +66,8 @@ sudo decouverte-admin retrograder   # lui retire ce grade
 sudo decouverte-admin clavier       # règle le clavier en français (AZERTY) pour toutes les sessions
 ```
 
+Elles se tapent sous ton compte. Depuis le terminal du stagiaire : `su - TON_COMPTE`, la commande, puis `exit`.
+
 ## Organisation du dépôt
 
 ```text
@@ -74,7 +76,7 @@ site.yml, roles/        configuration de la machine par Ansible, un rôle par co
 ctf/niveaux/NN-nom/     un dossier par mission : énoncé, indices, mise en place, contrôle
 ctf/mots.txt            les mots dont sont faits les codes
 third_party/gameshell/  GameShell, copié tel quel, avec sa licence et ses auteurs
-tools/                  outils de la machine de dev (remise à zéro du lab, fabrication du mémo)
+tools/                  outils de la machine de dev (remise à zéro du lab, fabrication du mémo, publication)
 tests/                  boucle de test complète : tests/run-all.sh
 docs/                   procédure du jour J, dépannage, mémo, journal des décisions, rapports de tests
 ```
@@ -91,6 +93,8 @@ tests/run-all.sh                 # cycle complet, sans intervention
 ```
 
 La cible de test ne diffère d'une machine du jour J que par un serveur SSH et un sudo sans mot de passe pour le compte admin (détail dans `docs/journal.md`).
+
+Le cycle passe sur trois installations de départ, chacune avec son rapport : minimale sans réseau ([rapport](docs/rapport-tests.md)), minimale faite à la main avec réseau ([rapport](docs/rapport-tests-installation-en-ligne.md)), complète « Xubuntu Desktop » ([rapport](docs/rapport-tests-installation-complete.md)).
 
 ## Crédits
 

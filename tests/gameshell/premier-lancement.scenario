@@ -1,0 +1,11 @@
+# Premier lancement dans une fenêtre ordinaire (24 lignes de 80 colonnes) : la
+# suite de touches que docs/jour-J.md donne au tuteur pour son contrôle visuel.
+jusqu'a 40 Appuyez sur Entrée pour continuer
+touche entree
+jusqu'a 15 barre d'espace pour continuer
+touche espace
+jusqu'a 15 Appuyez sur Entrée pour continuer
+touche entree
+jusqu'a 15 mission 1\] \$
+taper gsh exit
+attendre 8

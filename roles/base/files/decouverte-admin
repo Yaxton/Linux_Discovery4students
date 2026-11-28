@@ -66,6 +66,11 @@ pas_membre_du_groupe() {
     ! membre_du_groupe "$1" "$2"
 }
 
+# Vrai pour un fichier ordinaire non vide, qui n'est pas un lien.
+fichier_ordinaire() {
+    [[ -f $1 && ! -L $1 && -s $1 ]]
+}
+
 inactif_et_desactive() {
     ! systemctl is-active --quiet "$1" && ! systemctl is-enabled --quiet "$1"
 }
@@ -83,13 +88,14 @@ commande_verifier() {
 
 # --- Suivi du stagiaire -------------------------------------------------------
 
-# Affiche un fichier de la progression. Ce dossier appartient au stagiaire :
-# la lecture se fait sous son identité, et seulement s'il s'agit d'un fichier
-# ordinaire, pour que root ne suive jamais un lien qu'il y aurait posé.
+# Affiche la fin d'un fichier de la progression (4 Kio au plus). Ce dossier
+# appartient au stagiaire : la lecture se fait sous son identité, et seulement
+# s'il s'agit d'un fichier ordinaire, pour que root ne suive jamais un lien
+# qu'il y aurait posé et ne reste pas bloqué sur un tube.
 lire_progression() {
     local fichier="$ETAT/etat/$1"
     if [[ -f $fichier && ! -L $fichier ]]; then
-        runuser -u "$COMPTE" -- cat "$fichier" 2>/dev/null || true
+        runuser -u "$COMPTE" -- tail -c 4096 -- "$fichier" 2>/dev/null || true
     fi
 }
 
@@ -115,7 +121,8 @@ commande_etat() {
     echo
     if [[ -x /usr/local/bin/progression ]]; then
         runuser -u "$COMPTE" -- /usr/local/bin/progression
-        indices=$(lire_progression indices | tr -dc '0-9' | head -c 3)
+        indices=$(lire_progression indices | tr -dc '0-9')
+        indices="${indices:0:1}"
         echo "Indices déjà vus sur la mission en cours : ${indices:-0} sur 3"
         echo
         echo "Dernières actions :"

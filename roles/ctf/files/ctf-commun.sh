@@ -60,8 +60,9 @@ ctf_nom() {
 # Lit un compteur de l'état (niveau en cours, indices déjà vus). 0 par défaut.
 ctf_lire() {
     local valeur=0
-    if [[ -r $CTF_ETAT/$1 ]]; then
-        read -r valeur <"$CTF_ETAT/$1" || true
+    # Un fichier ordinaire seulement : un tube nommé bloquerait la lecture.
+    if [[ -f $CTF_ETAT/$1 && ! -L $CTF_ETAT/$1 && -r $CTF_ETAT/$1 ]]; then
+        read -r -n 8 valeur <"$CTF_ETAT/$1" || true
     fi
     [[ $valeur =~ ^[0-9]{1,3}$ ]] || valeur=0
     printf '%d\n' "$((10#$valeur))"
@@ -93,7 +94,9 @@ ctf_exiger_progression() {
         echo "Le jeu n'est pas installé sur cette machine. Appelle ton tuteur." >&2
         exit 3
     fi
-    if [[ ! -w $CTF_ETAT ]]; then
+    # Le propriétaire du dossier seulement : root pourrait y écrire aussi, mais
+    # il suivrait alors les liens que le stagiaire y aurait posés.
+    if [[ ! -O $CTF_ETAT || ! -w $CTF_ETAT ]]; then
         echo "Cette commande se lance depuis le compte du stagiaire." >&2
         exit 3
     fi

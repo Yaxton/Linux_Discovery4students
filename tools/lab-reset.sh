@@ -6,6 +6,7 @@
 #   tools/lab-reset.sh attendre   attend seulement que le SSH de la cible réponde
 #   tools/lab-reset.sh cible      affiche l'alias SSH de la cible
 #   tools/lab-reset.sh base       affiche la description de la base de test
+#   tools/lab-reset.sh rapport    affiche le nom du rapport publié pour cette base
 #
 # Les paramètres du lab sont dans .env.lab (non versionné, voir .env.lab.exemple).
 # Ce script est le seul à lire ce fichier. La variable LAB_ENV désigne un autre
@@ -83,8 +84,16 @@ case "${1:-reset}" in
     base)
         printf '%s\n' "${LAB_BASE:-non décrite}"
         ;;
+    rapport)
+        LAB_RAPPORT="${LAB_RAPPORT:-rapport-tests.md}"
+        [[ $LAB_RAPPORT =~ ^rapport-tests(-[a-z-]+)?\.md$ ]] || {
+            echo "LAB_RAPPORT : nom attendu de la forme rapport-tests-xxx.md." >&2
+            exit 2
+        }
+        printf '%s\n' "$LAB_RAPPORT"
+        ;;
     *)
-        echo "Usage : $0 [reset|attendre|cible|base]" >&2
+        echo "Usage : $0 [reset|attendre|cible|base|rapport]" >&2
         exit 2
         ;;
 esac

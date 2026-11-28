@@ -143,6 +143,7 @@ lire_options() {
     # Avec un proxy, donné par l'option ou déjà dans l'environnement, les
     # adresses de cette machine (mission 8) ne doivent pas passer par lui.
     if [[ -n ${http_proxy:-}${HTTP_PROXY:-}${https_proxy:-}${HTTPS_PROXY:-} ]]; then
+        no_proxy="${no_proxy:-${NO_PROXY:-}}"
         export no_proxy="${no_proxy:+$no_proxy,}localhost,127.0.0.1,::1"
         export NO_PROXY="$no_proxy"
     fi

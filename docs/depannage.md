@@ -2,7 +2,7 @@
 
 Les pannes probables, de la plus courante à la plus rare, avec une correction en une commande. Après chaque correction, **relance la même commande de bootstrap** : elle reprend là où il faut et ne casse rien.
 
-Le bootstrap dit lui-même ce qui ne va pas : chaque ligne `KO` est suivie d'une ligne `->` qui donne la correction. Ce document les reprend et ajoute les cas où rien ne s'affiche.
+Le bootstrap dit lui-même ce qui ne va pas : aux contrôles du début et quand une étape échoue, la ligne `KO` est suivie d'une ligne `->` qui donne la correction. Dans le bilan final, une ligne `KO` nomme seulement ce qui manque : voir la section 9. Ce document reprend ces corrections et ajoute les cas où rien ne s'affiche.
 
 Les corrections des sections 1, 2 et 4 à 6 ont été essayées sur la VM de test, panne provoquée exprès. Celle de la section 3 (proxy) ne l'a pas encore été : le lab n'a pas de proxy.
 
@@ -88,13 +88,21 @@ Sans accès à un serveur de temps, règle l'heure à la main : `sudo date -s '2
 
 **Symptôme** : les lettres A et Q sont inversées, ou le bootstrap affiche « Clavier : disposition 'us' au lieu de 'fr' (AZERTY) ».
 
-**Tout de suite, pour ta session** : cette commande règle le clavier du terminal ouvert, le temps de taper la suite.
+**Attention à ton mot de passe.** Tu l'as choisi pendant l'installation, avec ce clavier en QWERTY. Une fois le clavier corrigé, les mêmes touches ne donneront plus les mêmes caractères (chiffres, ponctuation, lettres A, Q, Z, W et M) : `sudo` et l'écran de connexion le refuseraient. Il faut donc le choisir de nouveau, dans cet ordre.
+
+**Tout de suite, dans ton terminal**, trois commandes :
 
 ```sh
+sudo true
 setxkbmap fr
+sudo passwd TON_COMPTE
 ```
 
-Tant que le clavier est en QWERTY, elle se tape avec ces touches d'un clavier AZERTY : `setxkb,qp fr`.
+- `sudo true` demande ton mot de passe : tape-le comme à l'ouverture de session. `sudo` ne le redemandera plus pendant un quart d'heure.
+- `setxkbmap fr` règle le clavier du terminal ouvert. Tant que le clavier est en QWERTY, elle se tape avec ces touches d'un clavier AZERTY : `setxkb,qp fr`.
+- `sudo passwd TON_COMPTE` te fait choisir de nouveau ton mot de passe, cette fois avec le bon clavier.
+
+Lance ensuite la commande de bootstrap.
 
 **Pour de bon, pour toutes les sessions** (dont celle du stagiaire), une fois le bootstrap passé :
 
@@ -133,6 +141,8 @@ sudo tail -n 60 /var/log/decouverte-bootstrap.log
 ```
 
 ## 10. Pendant la journée
+
+Les commandes qui commencent par `sudo` se tapent sous ton compte. Depuis le terminal du stagiaire, sans fermer sa session : `su - TON_COMPTE`, la commande, puis `exit`.
 
 | Problème | Commande |
 |---|---|

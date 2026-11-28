@@ -10,13 +10,19 @@ umask 022
 missions="$MAISON/missions"
 racine="$missions/02-labyrinthe"
 
-# « missions » doit être un vrai dossier, pas un lien ni un fichier.
-if [[ -L $missions || ! -d $missions ]]; then
-    rm -rf -- "$missions"
+# « missions » doit être un vrai dossier du stagiaire : ni un lien, ni un
+# fichier, ni le dossier d'un autre compte. Le stagiaire a pu retirer des droits
+# (chmod) : étant propriétaire, il peut toujours se les rendre, du haut vers le
+# bas, avant d'effacer. Ce qui ne s'efface pas quand même (un dossier créé avec
+# sudo, par exemple) est mis de côté sous un autre nom.
+chmod u+rwx -- "$MAISON" 2>/dev/null || true
+if [[ -L $missions || ! -d $missions || ! -O $missions ]]; then
+    rm -rf -- "$missions" 2>/dev/null || mv -- "$missions" "$MAISON/missions.ancien.$$"
 fi
 mkdir -p -- "$missions"
+chmod u+rwx -- "$missions"
 chmod -R u+rwX -- "$racine" 2>/dev/null || true
-rm -rf -- "$racine"
+rm -rf -- "$racine" 2>/dev/null || mv -- "$racine" "$missions/.ancien.$$"
 mkdir -- "$racine"
 
 for salle in 1 2 3 4 5; do

@@ -1,5 +1,5 @@
-# Message d'accueil des terminaux du stagiaire. Fichier lu par son .bashrc dans
-# les terminaux interactifs.
+# Message d'accueil des terminaux du stagiaire. Fichier lu par /etc/bash.bashrc
+# dans ses terminaux interactifs.
 # shellcheck shell=bash
 
 # Les commandes pour s'amuser (cowsay, sl...) sont dans /usr/games.
@@ -9,11 +9,18 @@ case ":$PATH:" in
 esac
 
 # Si la machine passe par un proxy, les adresses locales (mission 8) n'y vont pas.
-if [ -n "${http_proxy:-}${HTTP_PROXY:-}" ] && [ -z "${no_proxy:-}${NO_PROXY:-}" ]; then
-    export no_proxy="localhost,127.0.0.1,::1" NO_PROXY="localhost,127.0.0.1,::1"
+if [ -n "${http_proxy:-}${HTTP_PROXY:-}" ]; then
+    decouverte_sans_proxy="${no_proxy:-${NO_PROXY:-}}"
+    case ",$decouverte_sans_proxy," in
+        *,localhost,*) ;;
+        *) decouverte_sans_proxy="${decouverte_sans_proxy:+$decouverte_sans_proxy,}localhost,127.0.0.1,::1" ;;
+    esac
+    export no_proxy="$decouverte_sans_proxy" NO_PROXY="$decouverte_sans_proxy"
+    unset decouverte_sans_proxy
 fi
 
-if [ -z "${DECOUVERTE_ACCUEIL_VU:-}" ]; then
+# Une seule fois par fenêtre, et pas dans le terminal du jeu GameShell.
+if [ -z "${DECOUVERTE_ACCUEIL_VU:-}" ] && [ -z "${GSH_ROOT:-}" ]; then
     export DECOUVERTE_ACCUEIL_VU=1
     # Le prénom est lu dans les paramètres de la journée, jamais écrit dans ce script.
     decouverte_prenom=""

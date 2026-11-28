@@ -30,6 +30,25 @@ attendu() {
     fi
 }
 
+# Le contrôle visuel de docs/jour-J.md : le tuteur lance le jeu sous son propre
+# compte, dans une fenêtre ordinaire, avec la suite de touches du document. Le
+# dossier du stagiaire ne doit pas en être changé.
+t6_controle_du_tuteur() {
+    local code=0 avant apres
+    avant=$(cible 'sudo ls -la --time-style=+%s /home/stagiaire/gameshell | sha256sum')
+    # shellcheck disable=SC2016
+    cible 'rm -rf "$HOME/gameshell"'
+    # shellcheck disable=SC2016
+    cible "PILOTE_LIGNES=24 PILOTE_COLONNES=80 python3 $DOSSIER_TESTS/pilote-pty.py \"\$HOME\" $DOSSIER_TESTS/premier-lancement.scenario -- gameshell" \
+        >"$SORTIES/T6-controle-du-tuteur.txt" 2>&1 || code=$?
+    apres=$(cible 'sudo ls -la --time-style=+%s /home/stagiaire/gameshell | sha256sum')
+    if ((code == 0)) && grep -qF "Bienvenue dans GameShell" "$SORTIES/T6-controle-du-tuteur.txt" && [[ -n $avant && $avant == "$apres" ]]; then
+        resultat T6 OK "contrôle du tuteur, sous son compte, fenêtre de 24 lignes : Entrée, barre d'espace, Entrée, gsh exit ; le dossier du stagiaire n'est pas touché"
+    else
+        resultat T6 KO "contrôle du tuteur dans une fenêtre de 24 lignes : code $code, ou dossier du stagiaire modifié (voir T6-controle-du-tuteur.txt)"
+    fi
+}
+
 t6_gameshell() {
     local code=0
     titre "T6 : GameShell (français, mission 1, sortie, reprise)"
@@ -60,6 +79,8 @@ t6_gameshell() {
     fi
     attendu T6 T6-reprise "Allez dans la cave" "la mission 2 s'affiche après reprise"
     attendu T6 T6-reprise "Quitte d'abord le jeu en tapant :   gsh exit" "tapée dans GameShell, la commande mission demande de quitter le jeu d'abord"
+
+    t6_controle_du_tuteur
 
     # Dans la fenêtre par défaut du terminal (24 lignes de 80 colonnes), l'énoncé
     # est plus long que l'écran : GameShell l'affiche page par page.

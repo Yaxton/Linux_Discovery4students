@@ -66,6 +66,25 @@ controler_typographie() {
     echo "rien à signaler"
 }
 
+# La commande du jour J télécharge bootstrap.sh à une référence (branche ou
+# étiquette), et bootstrap.sh clone le dépôt à sa référence par défaut : ce doit
+# être la même partout, sinon le script d'une version installerait une autre version.
+controler_reference() {
+    local depot reference attendu trouves
+    echo "--- référence publiée"
+    # shellcheck disable=SC2016
+    depot=$(sed -n 's|^ *DEPOT_URL="\${DECOUVERTE_REPO_URL:-https://github\.com/\(.*\)\.git}"$|\1|p' "$RACINE/bootstrap.sh")
+    # shellcheck disable=SC2016
+    reference=$(sed -n 's|^ *DEPOT_REF="\${DECOUVERTE_REF:-\(.*\)}"$|\1|p' "$RACINE/bootstrap.sh")
+    echo "bootstrap.sh clone par défaut : dépôt « $depot », référence « $reference »"
+    [[ -n $depot && -n $reference ]] || return 1
+    attendu="raw.githubusercontent.com/$depot/$reference/bootstrap.sh"
+    trouves=$(cd "$RACINE" && grep -ho 'raw\.githubusercontent\.com/[^ ]*' bootstrap.sh README.md docs/jour-J.md docs/depannage.md | sort | uniq -c)
+    printf '%s\n' "$trouves"
+    REFERENCE_PUBLIEE="$reference"
+    [[ $(printf '%s\n' "$trouves" | sed 's/^ *[0-9]* //') == "$attendu" ]]
+}
+
 t10_qualite() {
     local sortie="$SORTIES/T10.txt" fichiers=() fichier nb_ko=0 configuration
     titre "T10 : qualité (bash -n, shellcheck, ansible --syntax-check, ansible-lint)"
@@ -116,6 +135,14 @@ t10_qualite() {
         resultat T10 OK "typographie : ni tiret cadratin ni flèche Unicode dans les textes"
     else
         resultat T10 KO "typographie : tiret cadratin ou flèche Unicode trouvés (voir T10.txt)"
+    fi
+
+    REFERENCE_PUBLIEE=""
+    # Pas de sous-shell ici : la fonction renseigne REFERENCE_PUBLIEE.
+    if controler_reference >>"$sortie" 2>&1; then
+        resultat T10 OK "référence publiée : bootstrap.sh et les commandes de la documentation pointent tous sur « $REFERENCE_PUBLIEE »"
+    else
+        resultat T10 KO "référence publiée : bootstrap.sh et la documentation ne pointent pas sur la même référence (voir T10.txt)"
     fi
 
     echo "--- shellcheck $(shellcheck --version | sed -n 's/^version: //p')" >>"$sortie"

@@ -2,7 +2,7 @@
 # run-all.sh : cycle de test complet, depuis la machine de dev, sans intervention.
 #
 #   tests/run-all.sh              cycle complet depuis le snapshot propre
-#   tests/run-all.sh --publier    idem, puis copie le rapport dans docs/rapport-tests.md
+#   tests/run-all.sh --publier    idem, puis copie le rapport dans docs/ (un fichier par base de test)
 #
 # La variable TESTS limite le cycle (exemple : TESTS="T10" tests/run-all.sh).
 # Les sorties brutes vont dans dist/rapports/<date>/ (non versionné).
@@ -101,6 +101,10 @@ ecrire_rapport() {
             echo "| $test | $verdict | $detail |"
         done <"$RESULTATS"
         echo
+        echo "## Reste à valider à la main"
+        echo
+        cat "$RACINE/tests/reste-a-valider.md"
+        echo
         echo "## Sorties réelles"
         for fichier in "$SORTIES"/T*.txt; do
             [[ -f $fichier ]] || continue
@@ -115,8 +119,10 @@ ecrire_rapport() {
     echo
     echo "Rapport : $rapport"
     if [[ $PUBLIER == oui ]]; then
-        cp "$rapport" "$RACINE/docs/rapport-tests.md"
-        echo "Copié dans docs/rapport-tests.md"
+        local destination
+        destination="docs/$("$RACINE/tools/lab-reset.sh" rapport)"
+        cp "$rapport" "$RACINE/$destination"
+        echo "Copié dans $destination"
     fi
 }
 

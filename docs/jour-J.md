@@ -2,7 +2,7 @@
 
 Tout ce qui suit a été déroulé à la main sur une VM de test, écran par écran, avec l'ISO de référence. Les libellés entre guillemets sont ceux que l'installeur affiche.
 
-Durée à prévoir : 15 minutes en tout (10 pour installer le système, moins d'une pour la commande, le reste pour le contrôle).
+Durée à prévoir : environ 20 minutes. Les attentes mesurées sur le lab : une minute et demie pour démarrer sur l'ISO, 8 minutes d'installation avec du réseau (3 sans), moins d'une minute pour le bootstrap. Le reste, c'est toi : les écrans de l'installeur, la commande à taper, le contrôle.
 
 ## 1. À préparer la veille
 
@@ -11,7 +11,7 @@ Durée à prévoir : 15 minutes en tout (10 pour installer le système, moins d'
 | L'ISO du système | `xubuntu-26.04.1-desktop-amd64.iso`, 5,2 Go, sur une clé USB ou déjà sur le poste |
 | L'installeur de l'hyperviseur | VirtualBox, VMware ou Hyper-V, si le poste n'en a pas déjà un |
 | Le mémo imprimé | `docs/memo-commandes.html`, une page A4, à ouvrir dans un navigateur puis imprimer |
-| Cette page | imprimée ou sur ton téléphone : dans la VM, tu n'auras pas de navigateur pour la relire |
+| Cette page et `docs/depannage.md` | imprimées ou sur ton téléphone : dans la VM, tu n'auras pas de navigateur pour les relire |
 | La commande du jour J | recopiée sur papier : elle se tape à la main dans la VM |
 
 Vérifie l'ISO après l'avoir copiée. L'empreinte doit être `0cd5160f72ae6b7a26be7a29248b60cbd579b9e6aa8fbd274e95264da0ade43d`.
@@ -42,7 +42,7 @@ Démarre la VM sur l'ISO.
 | 5 | « Connexion Internet » | « Utiliser une connexion câblée », puis « Suivant ». Sans réseau : « Je ne souhaite pas me connecter à internet pour l'instant » |
 | 6 | « Mise à jour disponible » (seulement avec du réseau) | Clique sur **« Ignorer »**, en bas à droite. Ne mets pas l'installeur à jour |
 | 7 | « Type d'installation » | « Installation interactive », puis « Suivant » |
-| 8 | « Applications et mises à jour » | **Choisis « Xubuntu Minimal ».** Attention : c'est « Xubuntu Desktop » qui est coché par défaut. Puis « Suivant » |
+| 8 | « Applications et mises à jour » | **Choisis « Xubuntu Minimal ».** Attention : c'est « Xubuntu Desktop » qui est coché par défaut. Si tu l'as laissé, ne recommence pas : l'installation complète est plus longue et plus lourde (11 Go), mais le bootstrap y a été testé aussi. Puis « Suivant » |
 | 9 | « Optimisez votre ordinateur » | Laisse les deux cases décochées. « Suivant » |
 | 10 | « Configuration du disque » | « Effacer le disque et installer Xubuntu », puis « Suivant » |
 | 11 | « Chiffrement et système de fichiers » | « Pas de chiffrement », puis « Suivant » |
@@ -73,19 +73,25 @@ wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/main
 Le script affiche huit étapes numérotées, puis un bilan. Sur le lab, il met moins d'une minute.
 
 - `BILAN : OK` : la machine est prête.
-- `BILAN : KO` : chaque ligne `KO` est suivie de sa correction. Corrige, puis relance la même commande. Voir `docs/depannage.md`.
+- Une ligne `KO` suivie d'une ligne `->` : la ligne `->` donne la correction. Corrige, puis relance la même commande.
+- `BILAN : KO` à la fin : les lignes `KO` du bilan nomment ce qui manque. Relance la même commande, elle remet en place ce qui manque. Voir `docs/depannage.md`, section 9.
 - Rien ne s'affiche après ton mot de passe : `wget` n'a rien téléchargé. Relance sans le `q` de `-qO-` pour lire son erreur.
 
 ## 5. Contrôle visuel de deux minutes
 
-1. Dans ta session : `sudo decouverte-admin verifier | tail -n 1` doit finir par `0 KO`.
-2. Ferme ta session. Sur l'écran de connexion, clique sur le nom affiché, choisis le prénom du stagiaire dans la liste, puis tape le mot de passe `linux`.
-3. Ouvre un terminal avec Ctrl+Alt+T : le message « Bonjour Prénom ! » s'affiche, suivi de cinq lignes.
-4. Tape `mission` : l'entraînement s'affiche, avec le code `premier-pas-linux`.
-5. Tape `gameshell` : le jeu démarre en français. Appuie sur Entrée trois fois, puis tape `gsh exit` pour sortir.
-6. Tape un tube `|` (AltGr et 6) pour vérifier que le clavier est bien en AZERTY.
+D'abord dans ta session, sans la fermer :
 
-Avant de laisser la main, remets le jeu à zéro si tu as validé quelque chose pendant ce contrôle : `sudo decouverte-admin reset` dans ta session, et `gameshell --recommencer` dans celle du stagiaire.
+1. `sudo decouverte-admin verifier | tail -n 1` doit finir par `0 KO`.
+2. Tape `gameshell` : le jeu démarre en français. Appuie sur Entrée. Quand le texte s'arrête en bas de la fenêtre, appuie une fois sur la barre d'espace, puis de nouveau sur Entrée. À l'invite `[mission 1] $`, tape `gsh exit`. Cet essai reste dans ton compte : celui du stagiaire n'est pas touché, son jeu commencera au début.
+
+Puis dans la session du stagiaire :
+
+3. Ferme ta session. Sur l'écran de connexion, clique sur le nom affiché, choisis le prénom du stagiaire dans la liste, puis tape le mot de passe `linux`.
+4. Ouvre un terminal avec Ctrl+Alt+T : le message « Bonjour Prénom ! » s'affiche, suivi de cinq lignes.
+5. Tape `mission` : l'entraînement s'affiche, avec le code `premier-pas-linux`. Ne le valide pas.
+6. Tape un tube `|` (AltGr et 6) pour vérifier que le clavier est bien en AZERTY, puis efface-le.
+
+Ne lance pas `gameshell` dans la session du stagiaire : quitter le jeu enregistre une partie, et il ne verrait plus la page de bienvenue. Si tu as validé un code par mégarde, `sudo decouverte-admin reset` remet la chasse à zéro (voir l'encadré ci-dessous pour le taper depuis sa session).
 
 ## 6. Déroulé conseillé de la journée
 
@@ -98,6 +104,14 @@ Avant de laisser la main, remets le jeu à zéro si tu as validé quelque chose 
 
 Il peut quitter GameShell et y revenir : sa partie est enregistrée, `gameshell` la reprend.
 
+**Où taper tes commandes pendant la journée.** Les commandes `sudo decouverte-admin ...` se tapent sous ton compte : celui du stagiaire n'en a pas le droit, `sudo` lui répond par un refus en anglais. Sans fermer sa session, dans son terminal :
+
+```sh
+su - TON_COMPTE                # ton mot de passe
+sudo decouverte-admin etat     # ton mot de passe, encore
+exit                           # tu rends le terminal au stagiaire
+```
+
 ## 7. Solutions des missions
 
 Les codes sont tirés au hasard à l'installation : ils ne figurent nulle part dans ce dépôt. Les commandes ci-dessous sont celles du troisième indice de chaque mission.
@@ -106,7 +120,7 @@ Les codes sont tirés au hasard à l'installation : ils ne figurent nulle part d
 |---|---|---|---|
 | Entraînement | Le principe | `valider premier-pas-linux` | Dans l'énoncé |
 | 1. Cachette | Fichiers cachés | `cd` puis `cat missions/01-cachette/.tresor.txt` | Fichier caché, parmi des leurres |
-| 2. Labyrinthe | Recherche | `find missions/02-labyrinthe -name tresor.txt` puis `cat` sur le chemin affiché | Un fichier dans 200 dossiers |
+| 2. Labyrinthe | Recherche | `cd`, puis `find missions/02-labyrinthe -name tresor.txt`, puis `cat $(find missions/02-labyrinthe -name tresor.txt)` | Un fichier dans 200 dossiers |
 | 3. Journal | `grep` | `grep ALERTE /var/log/decouverte/serveur.log` | La seule ligne ALERTE d'un journal de 6000 lignes |
 | 4. Comptage | Tube et `wc -l` | `grep ERREUR /var/log/decouverte/serveur.log \| wc -l` | Le code est le nombre affiché |
 | 5. Coffre | Droits et `sudo` | `sudo cat /srv/coffre/code-secret.txt` | Fichier de root, lisible par une règle sudo |
@@ -118,7 +132,7 @@ Pour voir les codes eux-mêmes : `sudo cat /var/lib/decouverte/secrets/codes`. C
 
 ## 8. En cas de problème
 
-Voir `docs/depannage.md`. Les trois commandes à retenir :
+Voir `docs/depannage.md`. Une fois le bootstrap passé, le document est aussi sur la machine : `sudo less /opt/decouverte/docs/depannage.md`. Les trois commandes à retenir :
 
 ```sh
 sudo decouverte-admin verifier      # ce qui est en place, ce qui manque

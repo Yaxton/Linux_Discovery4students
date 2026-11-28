@@ -97,32 +97,37 @@ EOF
 # Sur cible propre : horloge reculée de six mois. Le bootstrap doit refuser, et
 # la correction qu'il annonce doit suffire pour qu'il réussisse ensuite.
 t9_horloge() {
-    local code=0 ecart=999999 essai correction="sudo systemctl restart chrony"
+    local code=0 code_correction=0 ecart=999999 essai=0 correction="sudo systemctl restart chrony"
     titre "T9 : horloge fausse, refus puis correction annoncée"
-    cible 'sudo date -s "2026-06-01 09:00:00" >/dev/null && date "+horloge de la cible faussée : %F %T"'
+    cible 'sudo date -s "2026-06-01 09:00:00" >/dev/null && date "+horloge de la cible faussée : %F %T"' || true
     lancer_bootstrap T9-horloge "" --prenom "$PRENOM_TEST" || code=$?
     attendu_refus T9 T9-horloge 1 "Horloge système fausse" "horloge reculée de six mois" "$code"
 
     if ! grep -qF -- "$correction" "$SORTIES/T9-horloge.txt"; then
         resultat T9 KO "horloge fausse : la correction « $correction » n'est pas annoncée (voir T9-horloge.txt)"
     else
-        cible "$correction"
+        # Un échec de la correction doit donner un KO, pas arrêter le cycle.
+        cible "$correction" || code_correction=$?
+        local heure_cible
         for essai in $(seq 30); do
-            ecart=$(($(cible 'date +%s') - $(date +%s)))
-            if ((ecart > -120 && ecart < 120)); then
-                break
+            heure_cible=$(cible 'date +%s' || true)
+            if [[ $heure_cible =~ ^[0-9]+$ ]]; then
+                ecart=$((heure_cible - $(date +%s)))
+                if ((ecart > -120 && ecart < 120)); then
+                    break
+                fi
             fi
             sleep 2
         done
-        if ((ecart > -120 && ecart < 120)); then
+        if ((code_correction == 0 && ecart > -120 && ecart < 120)); then
             resultat T9 OK "horloge fausse : « $correction » remet la cible à l'heure (essai $essai sur 30, écart $ecart s)"
         else
-            resultat T9 KO "horloge fausse : « $correction » ne remet pas la cible à l'heure (écart $ecart s)"
+            resultat T9 KO "horloge fausse : « $correction » ne remet pas la cible à l'heure (code $code_correction, écart $ecart s)"
         fi
     fi
     # Quoi qu'il arrive, la suite se joue avec une horloge juste.
     if ((ecart <= -120 || ecart >= 120)); then
-        cible "sudo date -s @$(date +%s) >/dev/null"
+        cible "sudo date -s @$(date +%s) >/dev/null" || true
     fi
 
     code=0

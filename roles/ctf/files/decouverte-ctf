@@ -242,15 +242,18 @@ umask 022
 cd "$1" || exit 1
 for fichier in niveau indices journal; do
     if [ -L "$fichier" ] || [ ! -f "$fichier" ]; then
-        rm -rf -- "$fichier"
+        # Il est propriétaire de tout ce qu'il a pu mettre ici : il peut donc
+        # toujours s'en rendre les droits avant d'effacer.
+        chmod -R u+rwX -- "$fichier" 2>/dev/null
+        rm -rf -- "$fichier" || exit 1
         if [ "$fichier" = journal ]; then
-            : >"$fichier"
+            : >"$fichier" || exit 1
         else
-            printf '0\n' >"$fichier"
+            printf '0\n' >"$fichier" || exit 1
         fi
         echo "$fichier"
     fi
-    chmod 0644 "$fichier"
+    chmod 0644 "$fichier" || exit 1
 done
 STAGIAIRE
     )
@@ -277,7 +280,12 @@ commande_reinitialiser() {
     rm -rf "$POSES"
     # Dossier du stagiaire : c'est lui qui efface, voir preparer_progression.
     if [[ -d $ETAT/etat ]]; then
-        runuser -u "$COMPTE" -- rm -rf -- "$ETAT/etat/niveau" "$ETAT/etat/indices" "$ETAT/etat/journal"
+        install -d -m 0755 -o "$COMPTE" -g "$COMPTE" "$ETAT/etat"
+        runuser -u "$COMPTE" -- sh -s "$ETAT/etat" <<'STAGIAIRE'
+cd "$1" || exit 1
+chmod -R u+rwX -- niveau indices journal 2>/dev/null
+rm -rf -- niveau indices journal
+STAGIAIRE
     fi
     commande_installer
 }

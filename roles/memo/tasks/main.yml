@@ -23,33 +23,55 @@
     group: root
     mode: "0644"
 
-- name: Déposer le mémo chez le stagiaire
-  ansible.builtin.copy:
-    src: memo-commandes.txt
-    dest: "/home/{{ decouverte_compte }}/memo-commandes.txt"
-    owner: "{{ decouverte_compte }}"
-    group: "{{ decouverte_compte }}"
-    mode: "0644"
-
-- name: Déposer le fichier LISEZ-MOI chez le stagiaire
+- name: Installer le fichier LISEZ-MOI
   ansible.builtin.template:
     src: LISEZ-MOI.txt.j2
-    dest: "/home/{{ decouverte_compte }}/LISEZ-MOI.txt"
-    owner: "{{ decouverte_compte }}"
-    group: "{{ decouverte_compte }}"
+    dest: "{{ decouverte_partage }}/LISEZ-MOI.txt"
+    owner: root
+    group: root
     mode: "0644"
 
-- name: Afficher l'accueil à l'ouverture d'un terminal
+# Le dossier personnel appartient au stagiaire. La copie s'y fait sous son
+# identité : root n'y écrit rien, pour ne jamais suivre un lien qu'il y aurait
+# posé. Ce qui n'est pas un fichier ordinaire à jour est remplacé.
+- name: Déposer le mémo et le fichier LISEZ-MOI chez le stagiaire
+  ansible.builtin.command:
+    argv:
+      - runuser
+      - -u
+      - "{{ decouverte_compte }}"
+      - --
+      - sh
+      - -s
+      - "{{ decouverte_partage }}"
+      - "/home/{{ decouverte_compte }}"
+    stdin: |
+      umask 022
+      chmod u+rwx "$2" 2>/dev/null
+      for fichier in memo-commandes.txt LISEZ-MOI.txt; do
+          cible="$2/$fichier"
+          if [ -f "$cible" ] && [ ! -L "$cible" ] && cmp -s "$1/$fichier" "$cible"; then
+              continue
+          fi
+          chmod -R u+rwX -- "$cible" 2>/dev/null
+          rm -rf -- "$cible" || exit 1
+          cp -- "$1/$fichier" "$cible" || exit 1
+          chmod 0644 "$cible" || exit 1
+          echo "MODIFIE $fichier"
+      done
+  register: memo_depot
+  changed_when: "'MODIFIE' in memo_depot.stdout"
+
+# Dans le fichier commun à tous les terminaux, qui est à root, et non dans le
+# .bashrc du stagiaire, qu'il peut effacer ou remplacer.
+- name: Afficher l'accueil à l'ouverture d'un terminal du stagiaire
   ansible.builtin.blockinfile:
-    path: "/home/{{ decouverte_compte }}/.bashrc"
+    path: /etc/bash.bashrc
     marker: "# {mark} journée découverte (accueil du terminal)"
     block: |
-      if [ -r {{ decouverte_config }}/accueil.sh ]; then
+      if [ "$(id -un)" = "{{ decouverte_compte }}" ] && [ -r {{ decouverte_config }}/accueil.sh ]; then
           . {{ decouverte_config }}/accueil.sh
       fi
-    owner: "{{ decouverte_compte }}"
-    group: "{{ decouverte_compte }}"
-    mode: "0644"
 
 - name: Installer les contrôles du mémo
   ansible.builtin.copy:

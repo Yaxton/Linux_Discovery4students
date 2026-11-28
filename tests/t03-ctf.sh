@@ -231,28 +231,43 @@ t5_reboot_reset() {
     fi
 }
 
-# Le stagiaire remplace des fichiers de son domaine (progression, dossier des
-# missions) par des liens vers des fichiers de root. Ni le moteur ni les
-# commandes de l'encadrant ne doivent suivre ces liens : rien de ce qui est à
-# root ne change, aucun code ne s'affiche, et le domaine du stagiaire est refait.
+# Le stagiaire abîme son domaine (progression, dossier des missions, fichiers de
+# son dossier personnel) : liens vers des fichiers de root, droits retirés, tube
+# nommé, dossier à la place d'un fichier. Ni le bootstrap, ni le moteur, ni les
+# commandes de l'encadrant ne doivent suivre ces liens ou rester bloqués : rien
+# de ce qui est à root ne change, aucun code ne s'affiche, le domaine est refait.
 t5_liens_pieges() {
-    local sortie="$SORTIES/T5-liens.txt"
-    cible_script >"$sortie" 2>&1 <<'EOF' || true
+    local sortie="$SORTIES/T5-liens.txt" code=0
+    cat >"$SORTIES/.t5-outils.sh" <<'EOF'
 etat_de_root() {
-    sudo stat -c '%U:%G %a %n' /srv/coffre /srv/coffre/code-secret.txt \
-        /var/lib/decouverte/secrets /var/lib/decouverte/secrets/codes /etc/shadow | paste -sd' '
+    {
+        sudo stat -c '%U:%G %a %n' /srv/coffre /srv/coffre/code-secret.txt /var/lib/decouverte/secrets \
+            /var/lib/decouverte/secrets/codes /etc/shadow /etc/sudoers.d/decouverte /etc/bash_completion.d
+        sudo sha256sum /var/lib/decouverte/secrets/codes /etc/shadow /etc/sudoers.d/decouverte
+        sudo ls -A /etc/bash_completion.d
+    } | sha256sum | cut -c1-16
 }
-sudo su - stagiaire -c 'cd /var/lib/decouverte/etat && rm -f journal indices && ln -s /srv/coffre/code-secret.txt journal && ln -s /var/lib/decouverte/secrets/codes indices && rm -rf ~/missions && ln -s /srv/coffre ~/missions'
 nature() {
-    if sudo test -L "$1"; then echo lien; elif sudo test -f "$1"; then echo fichier; elif sudo test -d "$1"; then echo dossier; else echo autre; fi
+    if sudo test -L "$1"; then echo lien; elif sudo test -f "$1"; then echo fichier; elif sudo test -d "$1"; then echo dossier; elif sudo test -p "$1"; then echo tube; else echo autre; fi
 }
 domaine() {
-    echo "$(nature /var/lib/decouverte/etat/journal) $(nature /var/lib/decouverte/etat/indices) $(nature /home/stagiaire/missions)"
+    local chemin
+    for chemin in /var/lib/decouverte/etat/niveau /var/lib/decouverte/etat/indices /var/lib/decouverte/etat/journal \
+        /home/stagiaire/missions /home/stagiaire/memo-commandes.txt /home/stagiaire/LISEZ-MOI.txt; do
+        printf '%s ' "$(nature "$chemin")"
+    done
+    echo
 }
+EOF
+    {
+        cat "$SORTIES/.t5-outils.sh"
+        cat <<'EOF'
+sudo su - stagiaire -c 'cd /var/lib/decouverte/etat && rm -f journal indices && ln -s /srv/coffre/code-secret.txt journal && ln -s /var/lib/decouverte/secrets/codes indices && cd && rm -rf missions memo-commandes.txt LISEZ-MOI.txt .bashrc && ln -s /srv/coffre missions && ln -s /etc/bash_completion.d memo-commandes.txt && ln -s /etc/shadow LISEZ-MOI.txt && ln -s /etc/sudoers.d/decouverte .bashrc'
 echo "domaine piégé : $(domaine)"
-echo "avant : $(etat_de_root)"
+echo "root avant : $(etat_de_root)"
 codes=$(sudo decouverte-ctf codes-secrets | cut -d' ' -f2)
-sortie_etat=$(sudo decouverte-admin etat 2>&1)
+sortie_etat=$(timeout 30 sudo decouverte-admin etat 2>&1)
+echo "decouverte-admin etat : code $?"
 if [[ -z $codes ]]; then
     echo "decouverte-admin etat : codes de référence introuvables"
 elif grep -qFf <(printf '%s\n' "$codes") <<<"$sortie_etat"; then
@@ -260,21 +275,54 @@ elif grep -qFf <(printf '%s\n' "$codes") <<<"$sortie_etat"; then
 else
     echo "decouverte-admin etat : aucun code affiché"
 fi
-echo "--- decouverte-ctf installer"
-sudo decouverte-ctf installer
-echo "après : $(etat_de_root)"
-echo "domaine refait : $(domaine) $(sudo stat -c '%U %a' /var/lib/decouverte/etat/journal /var/lib/decouverte/etat/indices /home/stagiaire/missions | paste -sd' ')"
+sortie_indice=$(sudo indice 2>&1)
+echo "sudo indice : $sortie_indice (code $?)"
+EOF
+    } | cible_script >"$sortie" 2>&1 || true
+
+    lancer_bootstrap T5-liens-bootstrap "" --prenom "$PRENOM_TEST" || code=$?
+
+    {
+        cat "$SORTIES/.t5-outils.sh"
+        cat <<'EOF'
+echo "root après : $(etat_de_root)"
+echo "domaine refait : $(domaine)"
+echo "propriétaires : $(sudo stat -c '%U %a' /var/lib/decouverte/etat/journal /var/lib/decouverte/etat/indices /home/stagiaire/missions /home/stagiaire/memo-commandes.txt /home/stagiaire/LISEZ-MOI.txt | paste -sd' ')"
+echo "--- second sabotage : droits retirés, dossier à la place du journal, tube à la place du niveau"
+sudo su - stagiaire -c 'chmod 000 missions && cd /var/lib/decouverte/etat && rm -f journal niveau && mkdir -p journal/a/b && chmod a-w journal/a && mkfifo niveau'
+echo "domaine abîmé : $(domaine)"
+timeout 30 sudo decouverte-admin etat >/dev/null 2>&1
+echo "decouverte-admin etat, tube à la place du niveau : code $?"
+timeout 120 sudo decouverte-admin reset
+echo "decouverte-admin reset : code $?"
+echo "domaine après reset : $(domaine)"
+sudo su - stagiaire -c 'rm -f .bashrc && cp /etc/skel/.bashrc .bashrc'
 echo "--- decouverte-admin verifier"
 sudo decouverte-admin verifier | grep -E '^KO|^BILAN'
 EOF
-    if [[ $(sed -n 's/^avant : //p' "$sortie") == "$(sed -n 's/^après : //p' "$sortie")" ]] \
-        && grep -q '^avant : root:root' "$sortie" \
-        && grep -qx 'domaine piégé : lien lien lien' "$sortie" \
+    } | cible_script >>"$sortie" 2>&1 || true
+    rm -f "$SORTIES/.t5-outils.sh"
+
+    if ((code == 0)) && grep -q "^BILAN : OK" "$SORTIES/T5-liens-bootstrap.txt" \
+        && grep -qx 'domaine piégé : fichier lien lien lien lien lien ' "$sortie" \
+        && [[ -n $(sed -n 's/^root avant : //p' "$sortie") ]] \
+        && [[ $(sed -n 's/^root avant : //p' "$sortie") == "$(sed -n 's/^root après : //p' "$sortie")" ]] \
+        && grep -qx 'decouverte-admin etat : code 0' "$sortie" \
         && grep -qx 'decouverte-admin etat : aucun code affiché' "$sortie" \
-        && grep -qx 'domaine refait : fichier fichier dossier stagiaire 644 stagiaire 644 stagiaire 755' "$sortie" \
-        && [[ $(tail -n 1 "$sortie") == *" 0 KO" ]]; then
-        resultat T5 OK "liens posés par le stagiaire vers des fichiers de root : rien n'est suivi, aucun code affiché, son domaine est refait"
+        && grep -q '^sudo indice : Cette commande se lance depuis le compte du stagiaire. (code 3)$' "$sortie" \
+        && grep -qx 'domaine refait : fichier fichier fichier dossier fichier fichier ' "$sortie" \
+        && grep -qx 'propriétaires : stagiaire 644 stagiaire 644 stagiaire 755 stagiaire 644 stagiaire 644' "$sortie"; then
+        resultat T5 OK "liens posés par le stagiaire vers des fichiers de root (progression, missions, mémo, LISEZ-MOI, .bashrc) : le bootstrap ne suit rien, aucun code affiché, « sudo indice » refusé, son domaine est refait"
     else
-        resultat T5 KO "liens posés par le stagiaire : un fichier de root a changé, un code s'affiche ou le domaine n'est pas refait (voir T5-liens.txt)"
+        resultat T5 KO "liens posés par le stagiaire : un fichier de root a changé, un code s'affiche ou le domaine n'est pas refait (voir T5-liens.txt et T5-liens-bootstrap.txt)"
+    fi
+    if grep -qx 'domaine abîmé : tube fichier dossier dossier fichier fichier ' "$sortie" \
+        && grep -qx 'decouverte-admin etat, tube à la place du niveau : code 0' "$sortie" \
+        && grep -qx 'decouverte-admin reset : code 0' "$sortie" \
+        && grep -qx 'domaine après reset : fichier fichier fichier dossier fichier fichier ' "$sortie" \
+        && [[ $(tail -n 1 "$sortie") == *" 0 KO" ]]; then
+        resultat T5 OK "droits retirés sur missions, dossier à la place du journal, tube à la place du niveau : etat répond, reset remet tout en place, verifier sans KO"
+    else
+        resultat T5 KO "domaine abîmé par le stagiaire (droits, tube, dossier) : etat, reset ou verifier en défaut (voir T5-liens.txt)"
     fi
 }

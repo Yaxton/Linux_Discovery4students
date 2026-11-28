@@ -85,7 +85,7 @@ ta_prenom_compose() {
 ta_clavier() {
     local code=0 sortie="$SORTIES/TA-clavier.txt" correction="sudo decouverte-admin clavier"
     titre "TA : clavier en QWERTY, avertissement puis correction annoncée"
-    cible_script <<'EOF'
+    cible_script <<'EOF' || true
 sudo sed -i -e 's/^XKBLAYOUT=.*/XKBLAYOUT="us"/' -e 's/^XKBVARIANT=.*/XKBVARIANT=""/' /etc/default/keyboard
 sudo udevadm trigger --subsystem-match=input --action=change
 sudo udevadm settle --timeout=10
