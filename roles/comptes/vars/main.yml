@@ -1,0 +1,2 @@
+---
+comptes_empreinte_demandee: "{{ (decouverte_compte ~ ':' ~ decouverte_mot_de_passe) | hash('sha256') }}"

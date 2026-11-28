@@ -1,0 +1,50 @@
+# Journal du projet
+
+Décisions prises, écarts par rapport à `SPEC.md` et leur raison. Les plus récentes en bas.
+
+## 27 novembre 2026 : lab et plan
+
+### Outils installés sur la machine de dev
+
+shellcheck 0.11.0, ansible-core 2.20.1 (la même version que sur la cible), ansible-lint 26.1.1, xorriso 1.5.6.
+
+### Cible de test
+
+- VM jetable : 2 vCPU, 4 Go, 25 Go, une carte réseau, BIOS, affichage sans accélération.
+- Installée automatiquement depuis l'ISO de référence (voir `iso-reference.env`), avec les choix du jour J : français, clavier français, « Xubuntu Minimal », sans réseau pendant l'installation. Durée de l'installation : 3 minutes.
+- Snapshot `clean` pris VM éteinte, après le premier démarrage.
+- Écarts avec une machine du jour J, tous voulus par la boucle de test :
+  1. serveur SSH installé, avec la clé de la machine de dev (au passage `openssh-client` est monté d'une version) ;
+  2. sudo sans mot de passe pour le compte admin ;
+  3. index apt rafraîchis le jour de la création du snapshot (une installation fraîche porte les index du jour de fabrication de l'ISO).
+
+### Écarts par rapport à la spécification (validés par Mathieu le 27 novembre)
+
+| N° | Point de la spec | Décision | Raison |
+|---|---|---|---|
+| 1 | Section 2 : Ubuntu 24.04 (noble) | Xubuntu 26.04.1 LTS (resolute) | Mathieu a demandé la dernière version. Conséquence : les coreutils sont la réécriture en Rust (uutils) et `sudo` est sudo-rs ; GameShell et les règles sudoers sont à éprouver sur cette base. Repli prévu sur 24.04.5 en cas de blocage. |
+| 2 | Section 3 : installation minimale ; section 7.4 : navigateur de la VM | Installation minimale gardée, navigateur `epiphany-browser` installé par apt en P1 | « Xubuntu Minimal » n'a aucun navigateur et Firefox est un snap, interdit par B8. |
+| 3 | Section 7.1 : tout en français | Le bootstrap installe `language-pack-fr` | Une installation faite sans réseau n'a aucun paquet de langue : l'écran de connexion est en anglais. |
+| 4 | Section 6 : étanchéité | Les codes ne passent jamais par les arguments d'une tâche Ansible ; `no_target_syslog` activé | `stagiaire` est dans `adm`, donc lit le journal système, où Ansible écrit les arguments de ses modules. |
+| 5 | Section 7.3 : empreintes salées | Triche théorique acceptée | Les empreintes sont lisibles par `stagiaire` et la réponse du niveau 4 est un nombre : un élève qui sait écrire une boucle peut les forcer. Sans objet pour un élève de 3e. |
+| 6 | B13 : dépôt servi depuis la machine de dev | Tunnel SSH inverse | La cible ne peut pas joindre la machine de dev. Elle voit le dépôt sur sa boucle locale (`git daemon` et un petit serveur HTTP côté dev). |
+| 7 | Section 9.1 et `CLAUDE.md` : remise à zéro par l'API Proxmox | `tools/lab-reset.sh` en modes `ssh` (commande `qm` par SSH sur l'hyperviseur) et `manuel` | Pas de jeton d'API à créer. Le mode `api` n'est pas livré : il n'aurait pas pu être testé. `.env.lab` ne contient aucun secret. |
+| 8 | Section 3 : commande en ligne tapée à la main | Chemin principal conseillé : l'ISO du bundle (commande courte). Commande en ligne en secours, épinglée sur une étiquette testée plutôt que sur `main` | La commande en ligne dépasse 90 caractères, sans copier-coller possible dans une VM sans additions invité. |
+| 9 | T8 : hors ligne sans couper le SSH | Règle de pare-feu dans la cible, plus un essai carte réseau réellement débranchée côté hyperviseur | La règle seule ne prouve pas que rien ne dépend du lien réseau. |
+
+### Autres décisions de conception
+
+- **Mises à jour automatiques d'apt** : coupées de façon durable par le rôle `base` dès P0 (la spec place le « confort de session » en P2). Raison : B4, le verrou dpkg ne doit pas être repris pendant la journée. Les notifications et la proposition de montée de version restent en P2.
+- **`curl`** : paquet requis et non optionnel, puisque le niveau 8 du CTF en dépend.
+- **Vérification en dernière étape** (B10) : le nettoyage passe donc avant elle, et `verifier` contrôle aussi qu'aucun fichier temporaire d'Ansible ne reste.
+- **Mot de passe de `stagiaire`** : posé par `chpasswd`, et reposé seulement si la valeur demandée change (une empreinte de la valeur est gardée chez root). Ainsi un second passage ne modifie rien.
+- **Variables réservées aux tests** : `DECOUVERTE_TEST_OS_RELEASE` et `DECOUVERTE_TEST_ESPACE_LIBRE_MO` (simulation d'un mauvais OS et d'un disque plein, lues seulement par les contrôles préalables), `DECOUVERTE_ANSIBLE_VARS` (variables Ansible en plus).
+- **Le journal du bootstrap** est créé dès le début, avant les contrôles préalables : c'est la seule écriture faite quand un contrôle préalable refuse la machine.
+
+## 28 novembre 2026 : incident sur la machine de dev
+
+- **Symptôme** : le contrôle de qualité (T10) saturait la mémoire de la machine de dev.
+- **Cause** : `ansible.cfg` contenait `inventory = localhost,`. Dans un fichier de configuration, cette valeur est une liste de chemins relatifs au fichier : Ansible la résolvait en deux chemins, dont le dépôt lui-même. Il lisait alors tout le dépôt comme un inventaire et exécutait chaque fichier exécutable (greffon d'inventaire `script`), dont `tests/run-all.sh`, qui relançait Ansible. La récursion n'avait pas de fin.
+- **Portée** : aucune exécution sur la cible, le cycle n'a jamais dépassé T10. Sur la cible, le même défaut aurait fait exécuter par root, à chaque bootstrap, les scripts du dépôt avec l'argument `--list`.
+- **Correctif** : plus de ligne `inventory` dans `ansible.cfg`, l'inventaire est passé par `-i localhost,` (bootstrap et tests).
+- **Garde-fous ajoutés** : `tests/run-all.sh` refuse tout argument inconnu, refuse de se relancer lui-même et ne tourne qu'en un exemplaire ; chaque outil de T10 a un délai maximal ; T10 contrôle que `ansible.cfg` ne fixe aucun inventaire avant de lancer Ansible.

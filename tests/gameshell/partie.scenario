@@ -1,0 +1,16 @@
+# Première partie : écrans d'accueil, mission 1, validation, sortie.
+jusqu'a 40 Entrée pour continuer|mission [0-9]+\] \$
+touche entree
+jusqu'a 15 Entrée pour continuer|mission [0-9]+\] \$
+touche entree
+jusqu'a 15 Entrée pour continuer|mission [0-9]+\] \$
+touche entree
+jusqu'a 15 mission 1\] \$
+taper gsh goal
+jusqu'a 15 mission 1\] \$
+taper cd Chateau/Donjon/Premier_etage/Deuxieme_etage/Haut_du_donjon
+jusqu'a 15 mission 1\] \$
+taper gsh check
+jusqu'a 30 mission 2\] \$
+taper gsh exit
+attendre 8

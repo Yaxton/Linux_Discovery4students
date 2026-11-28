@@ -1,0 +1,129 @@
+---
+- name: Contrôler le prénom reçu
+  ansible.builtin.assert:
+    that:
+      - decouverte_prenom is string
+      - decouverte_prenom == '' or decouverte_prenom is match("^[^\W\d_][^\W\d_ '\-]{0,29}$")
+    fail_msg: "Prénom refusé : des lettres, espaces, tirets ou apostrophes, 30 caractères au plus."
+    quiet: true
+
+- name: Lister les locales disponibles
+  ansible.builtin.command:
+    cmd: locale -a
+  register: base_locales
+  changed_when: false
+
+- name: Générer la locale française
+  ansible.builtin.command:
+    cmd: locale-gen fr_FR.UTF-8
+  when: "'fr_FR.utf8' not in base_locales.stdout_lines"
+  changed_when: true
+
+- name: Désactiver les mises à jour automatiques d'apt
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/99-decouverte
+    content: |
+      // Journée découverte : pas de mise à jour automatique pendant la session.
+      APT::Periodic::Update-Package-Lists "0";
+      APT::Periodic::Unattended-Upgrade "0";
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Arrêter et désactiver les minuteurs de mise à jour
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop:
+    - apt-daily.timer
+    - apt-daily-upgrade.timer
+
+- name: Installer les paquets requis
+  ansible.builtin.apt:
+    name: "{{ decouverte_paquets_requis }}"
+    state: present
+    install_recommends: false
+    update_cache: false
+    lock_timeout: 300
+
+- name: Installer les paquets optionnels
+  block:
+    - name: Installer les paquets optionnels en une seule fois
+      ansible.builtin.apt:
+        name: "{{ decouverte_paquets_optionnels + decouverte_paquets_optionnels_en_plus }}"
+        state: present
+        update_cache: false
+        lock_timeout: 300
+  rescue:
+    - name: Installer les paquets optionnels un par un
+      ansible.builtin.apt:
+        name: "{{ item }}"
+        state: present
+        update_cache: false
+        lock_timeout: 300
+      loop: "{{ decouverte_paquets_optionnels + decouverte_paquets_optionnels_en_plus }}"
+      failed_when: false
+
+- name: Relever les paquets installés
+  ansible.builtin.package_facts:
+    manager: apt
+
+- name: Créer les répertoires de la journée découverte
+  ansible.builtin.file:
+    path: "{{ item.chemin }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { chemin: "{{ decouverte_config }}", mode: "0755" }
+    - { chemin: "{{ decouverte_etat }}", mode: "0755" }
+    - { chemin: "{{ decouverte_etat }}/secrets", mode: "0700" }
+    - { chemin: "{{ decouverte_lib }}", mode: "0755" }
+    - { chemin: "{{ decouverte_lib }}/verifs.d", mode: "0755" }
+    - { chemin: "{{ decouverte_partage }}", mode: "0755" }
+
+- name: Noter les paquets optionnels absents
+  ansible.builtin.copy:
+    dest: "{{ decouverte_etat }}/paquets-optionnels-absents"
+    content: "{{ base_absents | join('\n') }}{{ '\n' if base_absents else '' }}"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    base_absents: >-
+      {{ (decouverte_paquets_optionnels + decouverte_paquets_optionnels_en_plus)
+         | difference(ansible_facts.packages.keys() | list) }}
+
+- name: Écrire la liste des paquets requis pour la vérification
+  ansible.builtin.copy:
+    dest: "{{ decouverte_partage }}/paquets-requis.txt"
+    content: "{{ decouverte_paquets_requis | join('\n') }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Écrire les paramètres de la journée
+  ansible.builtin.template:
+    src: decouverte.conf.j2
+    dest: "{{ decouverte_config }}/decouverte.conf"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Installer la commande de l'encadrant
+  ansible.builtin.copy:
+    src: decouverte-admin
+    dest: /usr/local/sbin/decouverte-admin
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Installer les contrôles du système
+  ansible.builtin.copy:
+    src: verif-base.sh
+    dest: "{{ decouverte_lib }}/verifs.d/10-base.sh"
+    owner: root
+    group: root
+    mode: "0644"

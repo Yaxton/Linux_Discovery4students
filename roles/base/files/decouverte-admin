@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# decouverte-admin : commandes de l'encadrant pour la journée découverte.
+set -Eeuo pipefail
+
+LIB=/usr/local/lib/decouverte
+# ETAT, PARTAGE et COMPTE servent aux fichiers de contrôle de verifs.d.
+# shellcheck disable=SC2034
+ETAT=/var/lib/decouverte
+# shellcheck disable=SC2034
+PARTAGE=/usr/local/share/decouverte
+# shellcheck disable=SC2034
+COMPTE=stagiaire
+if [[ -r /etc/decouverte/decouverte.conf ]]; then
+    # shellcheck source=/dev/null
+    . /etc/decouverte/decouverte.conf
+fi
+
+usage() {
+    cat <<'EOF'
+Usage : sudo decouverte-admin <commande>
+
+  verifier    contrôle que la machine est prête (une ligne OK ou KO par contrôle)
+EOF
+}
+
+# --- Outils des contrôles (utilisés par les fichiers de verifs.d) -----------
+
+NB_OK=0
+NB_KO=0
+COMPOSANT="système"
+
+composant() { COMPOSANT="$1"; }
+
+# controle "libellé" commande [arguments...] : OK si la commande réussit.
+# Rien de ce que la commande affiche n'est montré.
+controle() {
+    local libelle="$1"
+    shift
+    if "$@" >/dev/null 2>&1; then
+        printf 'OK  %s : %s\n' "$COMPOSANT" "$libelle"
+        NB_OK=$((NB_OK + 1))
+    else
+        printf 'KO  %s : %s\n' "$COMPOSANT" "$libelle"
+        NB_KO=$((NB_KO + 1))
+    fi
+}
+
+# a_pour_droits <chemin> <propriétaire:groupe> <mode octal>
+a_pour_droits() {
+    [[ $(stat -c '%U:%G %a' "$1") == "$2 $3" ]]
+}
+
+paquet_installe() {
+    [[ $(dpkg-query -W -f '${db:Status-Status}' "$1" 2>/dev/null) == installed ]]
+}
+
+membre_du_groupe() {
+    id -nG "$1" | tr ' ' '\n' | grep -qx "$2"
+}
+
+pas_membre_du_groupe() {
+    ! membre_du_groupe "$1" "$2"
+}
+
+inactif_et_desactive() {
+    ! systemctl is-active --quiet "$1" && ! systemctl is-enabled --quiet "$1"
+}
+
+commande_verifier() {
+    local fichier
+    for fichier in "$LIB"/verifs.d/*.sh; do
+        [[ -r $fichier ]] || continue
+        # shellcheck source=/dev/null
+        . "$fichier"
+    done
+    printf 'BILAN : %s OK, %s KO\n' "$NB_OK" "$NB_KO"
+    ((NB_KO == 0))
+}
+
+principal() {
+    if (($# == 0)); then
+        usage
+        exit 2
+    fi
+    if ((EUID != 0)); then
+        echo "Cette commande est réservée à l'encadrant : sudo decouverte-admin $*" >&2
+        exit 2
+    fi
+    case "$1" in
+        verifier)
+            commande_verifier
+            ;;
+        -h | --aide | aide)
+            usage
+            ;;
+        *)
+            echo "Commande inconnue : $1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+}
+
+principal "$@"

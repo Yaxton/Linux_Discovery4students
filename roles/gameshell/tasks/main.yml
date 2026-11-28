@@ -1,0 +1,38 @@
+---
+- name: Créer le répertoire de GameShell
+  ansible.builtin.file:
+    path: "{{ decouverte_partage }}/gameshell"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Code tiers, copié tel quel avec sa licence et sa notice.
+- name: Installer GameShell, sa licence et sa notice
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/third_party/gameshell/{{ item }}"
+    dest: "{{ decouverte_partage }}/gameshell/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - gameshell.sh
+    - LICENSE
+    - README.md
+    - SHA256SUMS
+
+- name: Installer la commande gameshell
+  ansible.builtin.copy:
+    src: gameshell
+    dest: /usr/local/bin/gameshell
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Installer les contrôles de GameShell
+  ansible.builtin.copy:
+    src: verif-gameshell.sh
+    dest: "{{ decouverte_lib }}/verifs.d/30-gameshell.sh"
+    owner: root
+    group: root
+    mode: "0644"

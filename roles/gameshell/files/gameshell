@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# gameshell : lance le jeu GameShell en français dans ~/gameshell, ou reprend
+# la partie sauvegardée s'il y en a une.
+set -Eeuo pipefail
+
+ARCHIVE=/usr/local/share/decouverte/gameshell/gameshell.sh
+DOSSIER="$HOME/gameshell"
+SAUVEGARDE="$DOSSIER/gameshell-save.sh"
+MARQUE_ARCHIVE='##START_OF_GAMESHELL_ARCHIVE##'
+
+usage() {
+    cat <<'EOF'
+Usage : gameshell [--recommencer]
+
+  gameshell                 lance le jeu, ou reprend ta partie là où tu l'as laissée
+  gameshell --recommencer   efface ta partie et repart de la première mission
+
+Dans le jeu : « gsh goal » affiche la mission, « gsh check » la valide,
+« gsh exit » quitte. Ta partie est enregistrée toute seule.
+EOF
+}
+
+RECOMMENCER=non
+case "${1:-}" in
+    "") ;;
+    --recommencer) RECOMMENCER=oui ;;
+    -h | --aide | --help)
+        usage
+        exit 0
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac
+
+if [[ ! -r $ARCHIVE ]]; then
+    echo "GameShell n'est pas installé sur cette machine. Appelle ton tuteur." >&2
+    exit 1
+fi
+
+mkdir -p "$DOSSIER"
+cd "$DOSSIER"
+
+# Un jeu coupé brutalement (fenêtre fermée de force, machine éteinte) laisse
+# son dossier de travail. S'il tourne encore ailleurs, on ne le lance pas deux
+# fois ; sinon on retire ce reste, que GameShell ne réutiliserait pas.
+for reste in "$DOSSIER"/gameshell "$DOSSIER"/gameshell.[0-9]*; do
+    [[ -d $reste && ! -L $reste ]] || continue
+    marques=("$reste"/.gsh_root-*)
+    [[ -e ${marques[0]} ]] || continue
+    for marque in "${marques[@]}"; do
+        pid="${marque##*-}"
+        if [[ $pid =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
+            echo "GameShell est déjà ouvert dans une autre fenêtre."
+            echo "Retourne dans cette fenêtre, ou tape « gsh exit » dedans pour le fermer."
+            exit 0
+        fi
+    done
+    chmod -R u+rwx "$reste" 2>/dev/null || true
+    rm -rf "$reste"
+done
+
+# GameShell choisit sa langue d'après la session : on impose le français.
+unset LC_ALL
+export LANG=fr_FR.UTF-8
+export LANGUAGE=fr
+
+if [[ $RECOMMENCER == oui ]]; then
+    rm -f "$SAUVEGARDE"
+    echo "Ta partie est effacée, on repart de la première mission."
+fi
+
+if [[ -f $SAUVEGARDE ]]; then
+    if grep -qa -m 1 "^$MARQUE_ARCHIVE" "$SAUVEGARDE"; then
+        echo "Reprise de ta partie GameShell. Pour quitter : gsh exit"
+        exec bash "$SAUVEGARDE"
+    fi
+    # Sauvegarde incomplète (coupure pendant l'écriture) : on la met de côté.
+    mv -f "$SAUVEGARDE" "$DOSSIER/sauvegarde-abimee"
+    echo "Ta sauvegarde est abîmée, on repart de la première mission."
+fi
+
+cp "$ARCHIVE" "$DOSSIER/gameshell.sh"
+echo "Lancement de GameShell. Appuie sur Entrée quand le jeu le demande. Pour quitter : gsh exit"
+exec bash "$DOSSIER/gameshell.sh"

@@ -1,0 +1,53 @@
+---
+- name: Créer le compte du stagiaire
+  ansible.builtin.user:
+    name: "{{ decouverte_compte }}"
+    comment: "{{ decouverte_prenom | default('Stagiaire', true) }}"
+    shell: /bin/bash
+    groups:
+      - adm
+    append: true
+    create_home: true
+    state: present
+
+# Le mot de passe n'est reposé que s'il a changé depuis le dernier passage :
+# une empreinte de la valeur demandée est gardée chez root.
+- name: Lire l'empreinte du mot de passe déjà posé
+  ansible.builtin.command:
+    cmd: cat {{ decouverte_etat }}/secrets/mot-de-passe.sha256
+  register: comptes_empreinte_posee
+  changed_when: false
+  failed_when: false
+
+- name: Poser le mot de passe du stagiaire
+  ansible.builtin.command:
+    cmd: chpasswd
+    stdin: "{{ decouverte_compte }}:{{ decouverte_mot_de_passe }}"
+  no_log: true
+  changed_when: true
+  when: comptes_empreinte_posee.stdout != comptes_empreinte_demandee
+
+- name: Garder l'empreinte du mot de passe posé
+  ansible.builtin.copy:
+    dest: "{{ decouverte_etat }}/secrets/mot-de-passe.sha256"
+    content: "{{ comptes_empreinte_demandee }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Créer le répertoire de progression du stagiaire
+  ansible.builtin.file:
+    path: "{{ decouverte_etat }}/etat"
+    state: directory
+    owner: "{{ decouverte_compte }}"
+    group: "{{ decouverte_compte }}"
+    mode: "0755"
+
+- name: Installer les contrôles des comptes
+  ansible.builtin.copy:
+    src: verif-comptes.sh
+    dest: "{{ decouverte_lib }}/verifs.d/20-comptes.sh"
+    owner: root
+    group: root
+    mode: "0644"

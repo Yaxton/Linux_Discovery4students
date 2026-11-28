@@ -1,0 +1,11 @@
+---
+# Journée découverte Linux : configuration complète de la machine.
+# Lancé par bootstrap.sh, en local et en root.
+- name: Préparer la machine de la journée découverte
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles:
+    - role: base
+    - role: comptes
+    - role: gameshell

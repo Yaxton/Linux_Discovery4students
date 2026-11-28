@@ -1,0 +1,8 @@
+# Reprise de la sauvegarde : le jeu doit rouvrir sur la mission 2.
+jusqu'a 40 Entrée pour continuer|mission [0-9]+\] \$
+touche entree
+jusqu'a 15 mission 2\] \$
+taper gsh goal
+jusqu'a 15 mission 2\] \$
+taper gsh exit
+attendre 8

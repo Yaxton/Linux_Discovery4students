@@ -1,0 +1,87 @@
+# T9 : contrôles préalables du bootstrap. Fichier sourcé par run-all.sh.
+# shellcheck shell=bash
+
+# attendu_refus <test> <nom de sortie> <code attendu> <texte attendu> <libellé>
+attendu_refus() {
+    local test="$1" nom="$2" code_attendu="$3" texte="$4" libelle="$5" code="$6"
+    if [[ $code == "$code_attendu" ]] && grep -qF -- "$texte" "$SORTIES/$nom.txt"; then
+        resultat "$test" OK "$libelle : refus propre (code $code, message « $texte »)"
+    else
+        resultat "$test" KO "$libelle : code $code au lieu de $code_attendu, ou message « $texte » absent (voir $nom.txt)"
+    fi
+}
+
+# Sur cible propre : chaque cas doit être refusé avant toute modification.
+t9_prealables() {
+    local code
+    titre "T9 : contrôles préalables (cible propre, rien ne doit être modifié)"
+
+    cible 'printf "ID=debian\nVERSION_ID=\"12\"\nVERSION_CODENAME=bookworm\n" >/tmp/os-release-test'
+    code=0
+    lancer_bootstrap T9-mauvais-os "DECOUVERTE_TEST_OS_RELEASE=/tmp/os-release-test" --prenom "$PRENOM_TEST" || code=$?
+    attendu_refus T9 T9-mauvais-os 1 "Système non prévu" "mauvais OS simulé" "$code"
+    cible 'rm -f /tmp/os-release-test'
+
+    code=0
+    lancer_bootstrap T9-disque "DECOUVERTE_TEST_ESPACE_LIBRE_MO=1024" --prenom "$PRENOM_TEST" || code=$?
+    attendu_refus T9 T9-disque 1 "Espace disque libre insuffisant" "disque insuffisant simulé" "$code"
+
+    couper_internet
+    code=0
+    lancer_bootstrap T9-sans-reseau "" --prenom "$PRENOM_TEST" || code=$?
+    retablir_internet
+    attendu_refus T9 T9-sans-reseau 1 "Miroir apt injoignable" "ni réseau ni bundle" "$code"
+
+    code=0
+    cible_tunnel "set -o pipefail; wget -qO- $URL_BOOTSTRAP | bash -s -- --prenom $PRENOM_TEST" \
+        >"$SORTIES/T9-sans-root.txt" 2>&1 || code=$?
+    attendu_refus T9 T9-sans-root 2 "doit être lancé en root" "lancement sans sudo" "$code"
+
+    code=0
+    cible_tunnel "wget -qO- $URL_BOOTSTRAP | head -c 6000 | sudo bash -s -- --prenom $PRENOM_TEST" \
+        >"$SORTIES/T9-tronque.txt" 2>&1 || code=$?
+    if ((code != 0)) && ! grep -q '^\[1/' "$SORTIES/T9-tronque.txt"; then
+        resultat T9 OK "téléchargement tronqué : rien n'est exécuté (code $code)"
+    else
+        resultat T9 KO "téléchargement tronqué : le script a commencé à s'exécuter (voir T9-tronque.txt)"
+    fi
+
+    code=0
+    lancer_bootstrap T9-option "" --option-inconnue || code=$?
+    attendu_refus T9 T9-option 2 "Option inconnue" "option inconnue" "$code"
+
+    if cible 'test ! -e /opt/decouverte && ! id stagiaire >/dev/null 2>&1 && ! command -v git >/dev/null 2>&1 && ! command -v ansible-playbook >/dev/null 2>&1 && test ! -e /etc/decouverte'; then
+        resultat T9 OK "après ces refus, la cible est intacte (ni dépôt, ni compte, ni git, ni ansible)"
+    else
+        resultat T9 KO "la cible a été modifiée par un bootstrap refusé"
+    fi
+}
+
+# Sur cible propre : le verrou dpkg est tenu au lancement, le bootstrap doit
+# attendre puis réussir sans intervention.
+t9_verrou() {
+    local code=0
+    titre "T9 : verrou dpkg tenu pendant le lancement"
+    cible_script <<'EOF'
+cat >/tmp/lab-verrou.py <<'PYTHON'
+import fcntl
+import time
+
+verrous = []
+for chemin in ("/var/lib/dpkg/lock-frontend", "/var/lib/dpkg/lock"):
+    fichier = open(chemin, "a")
+    fcntl.lockf(fichier, fcntl.LOCK_EX)
+    verrous.append(fichier)
+time.sleep(75)
+PYTHON
+sudo systemd-run --quiet --unit lab-verrou --collect python3 /tmp/lab-verrou.py
+sleep 2
+systemctl is-active lab-verrou
+EOF
+    lancer_bootstrap T9-verrou "" --prenom "$PRENOM_TEST" || code=$?
+    if ((code == 0)) && grep -q "Verrou dpkg occupé" "$SORTIES/T9-verrou.txt" && grep -q "^BILAN : OK" "$SORTIES/T9-verrou.txt"; then
+        resultat T9 OK "verrou dpkg tenu 75 s au lancement : attente annoncée puis bilan vert (${DUREE} s)"
+    else
+        resultat T9 KO "verrou dpkg tenu au lancement : code $code (voir T9-verrou.txt)"
+    fi
+}

@@ -1,0 +1,44 @@
+---
+# Paramètres du provisioning.
+# bootstrap.sh surcharge le prénom et le mot de passe à partir de ses options.
+decouverte_prenom: ""
+decouverte_mot_de_passe: "linux"
+
+decouverte_compte: stagiaire
+decouverte_config: /etc/decouverte
+decouverte_etat: /var/lib/decouverte
+decouverte_lib: /usr/local/lib/decouverte
+decouverte_partage: /usr/local/share/decouverte
+
+# Paquets requis : l'échec de l'un d'eux arrête l'installation.
+decouverte_paquets_requis:
+  - language-pack-fr
+  - curl
+  # Dépendances de GameShell (README amont de la version embarquée).
+  - gettext
+  - man-db
+  - procps
+  - psmisc
+  - nano
+  - tree
+  - ncal
+  - x11-apps
+  - wget
+  # Compilateur C : sans lui, les missions de GameShell sur les processus
+  # se rabattent sur un script de secours qui échoue sur cette cible.
+  - gcc
+  - libc6-dev
+
+# Paquets optionnels : un échec est signalé dans le bilan, sans arrêter.
+decouverte_paquets_optionnels:
+  - cowsay
+  - sl
+  - cmatrix
+  - figlet
+  - lolcat
+  - fortune-mod
+  - htop
+  - manpages-fr
+
+# Réservé aux tests (variable DECOUVERTE_ANSIBLE_VARS de bootstrap.sh).
+decouverte_paquets_optionnels_en_plus: []

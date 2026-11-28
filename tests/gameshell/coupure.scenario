@@ -1,0 +1,4 @@
+# Jeu coupé brutalement : le pilote tue le jeu une fois l'invite revenue.
+jusqu'a 40 Entrée pour continuer|mission [0-9]+\] \$
+touche entree
+jusqu'a 15 mission 2\] \$

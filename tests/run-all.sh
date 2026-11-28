@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+# run-all.sh : cycle de test complet, depuis la machine de dev, sans intervention.
+#
+#   tests/run-all.sh              cycle complet depuis le snapshot propre
+#   tests/run-all.sh --publier    idem, puis copie le rapport dans docs/rapport-tests.md
+#
+# La variable TESTS limite le cycle (exemple : TESTS="T10" tests/run-all.sh).
+# Les sorties brutes vont dans dist/rapports/<date>/ (non versionné).
+set -Eeuo pipefail
+
+PUBLIER=non
+if (($# > 1)) || [[ -n ${1:-} && ${1:-} != --publier ]]; then
+    echo "Usage : $0 [--publier]" >&2
+    exit 2
+fi
+if [[ ${1:-} == --publier ]]; then
+    PUBLIER=oui
+fi
+
+# Garde-fou : un cycle ne doit jamais en lancer un autre, même indirectement.
+if [[ -n ${DECOUVERTE_CYCLE_EN_COURS:-} ]]; then
+    echo "KO  Un cycle de test est déjà en cours et tente de se relancer : refusé." >&2
+    exit 3
+fi
+export DECOUVERTE_CYCLE_EN_COURS=1
+
+# shellcheck source=tests/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+# Garde-fou : un seul cycle à la fois sur la cible.
+mkdir -p "$RACINE/dist"
+exec 9>"$RACINE/dist/cycle.verrou"
+if ! flock -n 9; then
+    echo "KO  Un autre cycle de test tourne déjà sur cette machine." >&2
+    exit 3
+fi
+# shellcheck source=tests/t10-qualite.sh
+. "$RACINE/tests/t10-qualite.sh"
+# shellcheck source=tests/t09-prealables.sh
+. "$RACINE/tests/t09-prealables.sh"
+# shellcheck source=tests/t01-bootstrap.sh
+. "$RACINE/tests/t01-bootstrap.sh"
+# shellcheck source=tests/t06-gameshell.sh
+. "$RACINE/tests/t06-gameshell.sh"
+
+TESTS="${TESTS:-T10 T9 T1 T2 T6}"
+DEBUT_CYCLE=$(date +%s)
+MEDIA_INFO="non relevé"
+
+demande() { [[ " $TESTS " == *" $1 "* ]]; }
+
+remise_a_zero() {
+    titre "Remise à zéro de la cible"
+    "$RACINE/tools/lab-reset.sh" reset
+}
+
+ecrire_rapport() {
+    local rapport="$SORTIES/rapport.md" nb_ok nb_ko fichier
+    # shellcheck source=/dev/null
+    . "$RACINE/iso-reference.env"
+    nb_ok=$(grep -c $'\tOK\t' "$RESULTATS" || true)
+    nb_ko=$(grep -c $'\tKO\t' "$RESULTATS" || true)
+    {
+        echo "# Rapport de tests"
+        echo
+        echo "Rapport écrit par \`tests/run-all.sh\`. Toutes les sorties ci-dessous sont réelles."
+        echo
+        echo "| | |"
+        echo "|---|---|"
+        echo "| Date | $(date '+%F %T %Z') |"
+        echo "| ISO de référence | \`${ISO_NOM:-inconnue}\` |"
+        echo "| SHA256 de l'ISO | \`${ISO_SHA256:-inconnue}\` |"
+        echo "| \`media-info\` de la cible | $MEDIA_INFO |"
+        echo "| Commit | \`$(git -C "$RACINE" rev-parse --short HEAD)\` (arbre de travail identique au commit : $ARBRE_PROPRE) |"
+        echo "| Tests demandés | $TESTS |"
+        echo "| Durée du bootstrap (T1) | ${DUREE_T1} s |"
+        echo "| Durée du second passage (T2) | ${DUREE_T2} s |"
+        echo "| Durée du cycle | $(($(date +%s) - DEBUT_CYCLE)) s |"
+        echo "| Résultat | $nb_ok OK, $nb_ko KO |"
+        echo
+        echo "## Résultats"
+        echo
+        echo "| Test | Résultat | Détail |"
+        echo "|---|---|---|"
+        while IFS=$'\t' read -r test verdict detail; do
+            echo "| $test | $verdict | $detail |"
+        done <"$RESULTATS"
+        echo
+        echo "## Sorties réelles"
+        for fichier in "$SORTIES"/T*.txt; do
+            [[ -f $fichier ]] || continue
+            echo
+            echo "### $(basename "$fichier" .txt)"
+            echo
+            echo '```text'
+            assainir <"$fichier"
+            echo '```'
+        done
+    } >"$rapport"
+    echo
+    echo "Rapport : $rapport"
+    if [[ $PUBLIER == oui ]]; then
+        cp "$rapport" "$RACINE/docs/rapport-tests.md"
+        echo "Copié dans docs/rapport-tests.md"
+    fi
+}
+
+terminer() {
+    local code=$?
+    trap - EXIT
+    servir_arreter
+    exit "$code"
+}
+
+mkdir -p "$SORTIES"
+: >"$RESULTATS"
+trap terminer EXIT
+ARBRE_PROPRE=inconnu
+
+if demande T10; then
+    t10_qualite
+fi
+
+if demande T9 || demande T1 || demande T2 || demande T6; then
+    servir_demarrer
+    echo "Arbre servi à la cible : commit de test $COMMIT_TEST (identique à HEAD : $ARBRE_PROPRE)"
+fi
+
+if demande T9; then
+    remise_a_zero
+    MEDIA_INFO=$(cible 'cat /var/log/installer/media-info 2>/dev/null' || echo "absent")
+    t9_prealables
+fi
+
+if demande T1; then
+    if ! demande T9; then
+        remise_a_zero
+        MEDIA_INFO=$(cible 'cat /var/log/installer/media-info 2>/dev/null' || echo "absent")
+    fi
+    t1_bootstrap || true
+fi
+
+if demande T2; then
+    t2_second_passage
+fi
+
+# Les tests suivants supposent une cible déjà préparée par T1.
+if demande T6; then
+    t6_gameshell
+    t6_gameshell_etendu
+fi
+
+if demande T9; then
+    remise_a_zero
+    t9_verrou
+fi
+
+ecrire_rapport
+titre "Bilan du cycle"
+column -t -s $'\t' "$RESULTATS" || cat "$RESULTATS"
+if grep -q $'\tKO\t' "$RESULTATS"; then
+    echo "CYCLE : KO"
+    exit 1
+fi
+echo "CYCLE : OK"
