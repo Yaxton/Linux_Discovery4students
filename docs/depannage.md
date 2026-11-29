@@ -1,10 +1,10 @@
 # Dépannage du jour J
 
-Les pannes probables, de la plus courante à la plus rare, avec une correction en une commande. Après chaque correction, **relance la même commande de bootstrap** : elle reprend là où il faut et ne casse rien.
+Les pannes probables, de la plus courante à la plus rare, avec une correction en une commande. Après chaque correction, **relance la même commande de bootstrap** : elle reprend là où il faut et ne casse rien. Derrière un proxy, la commande à relancer est celle de la section 3.
 
-Le bootstrap dit lui-même ce qui ne va pas : aux contrôles du début et quand une étape échoue, la ligne `KO` est suivie d'une ligne `->` qui donne la correction. Dans le bilan final, une ligne `KO` nomme seulement ce qui manque : voir la section 9. Ce document reprend ces corrections et ajoute les cas où rien ne s'affiche.
+Le bootstrap dit lui-même ce qui ne va pas : aux contrôles du début et quand une étape échoue, la ligne `KO` est suivie d'une ligne `->` qui donne la correction. Derrière un proxy, une ligne `Cause probable :` peut s'y ajouter : voir la section 3. Dans le bilan final, une ligne `KO` nomme seulement ce qui manque : voir la section 9. Ce document reprend ces corrections et ajoute les cas où rien ne s'affiche.
 
-Les corrections des sections 1, 2 et 4 à 6 ont été essayées sur la VM de test, panne provoquée exprès. Celle de la section 3 (proxy) ne l'a pas encore été : le lab n'a pas de proxy.
+Les corrections des sections 1, 2 et 4 à 6 ont été essayées sur la VM de test, panne provoquée exprès. Celles de la section 3 (proxy) l'ont été avec un proxy de lab, simple ou à mot de passe, la sortie directe de la VM étant coupée : pas avec un vrai proxy d'entreprise. Ce qui n'a pas été essayé est marqué « non essayé » à sa place. C'est le cas de tout ce qui est propre à VirtualBox : le lab n'en a pas.
 
 ## Avant tout
 
@@ -16,21 +16,29 @@ Les corrections des sections 1, 2 et 4 à 6 ont été essayées sur la VM de tes
 
 ## 1. La commande ne répond rien du tout
 
-**Symptôme** : tu lances la commande, `sudo` demande ton mot de passe, puis l'invite revient sans aucun message.
+**Symptôme** : tu lances la commande, `sudo` demande ton mot de passe, puis plus rien. Pas même la première ligne du bootstrap, « Journée découverte Linux : préparation de la machine ».
 
-**Cause** : `wget` n'a rien pu télécharger (pas de réseau, proxy, faute de frappe dans l'adresse), et l'option `-q` cache son message d'erreur.
-
-**Correction** : relance sans le `q` pour lire l'erreur de `wget`.
+**L'invite revient, sans aucun message.** `wget` n'a rien pu télécharger (pas de réseau, proxy, faute de frappe dans l'adresse), et l'option `-q` cache son message d'erreur. Relance sans le `q` pour lire l'erreur de `wget` :
 
 ```sh
 wget -O- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v2/bootstrap.sh | sudo bash -s -- --prenom Alex
 ```
 
+- « unable to resolve host address » ou « Connection timed out » : la VM ne sort pas. S'il y a un proxy sur ce réseau, section 3. Sinon, section 4.
+- Un message qui parle de « Proxy » ou de « certificate » : section 3.
+
+**L'invite ne revient pas.** Au bout de 30 secondes sans rien à l'écran : Ctrl+C. Le réseau ne répond pas à `wget`, souvent à cause d'un proxy : voir la section 3. N'attends pas davantage : `wget` n'a pas de délai de connexion et fait vingt essais avant d'abandonner.
+
 ## 2. Verrou dpkg : une mise à jour automatique tourne
 
 **Symptôme** : à l'étape 2, le message « Verrou dpkg occupé, j'attends qu'il se libère ».
 
-**Ce qui se passe** : au premier démarrage d'une Ubuntu fraîche, les mises à jour automatiques démarrent souvent toutes seules. Le bootstrap leur demande de s'arrêter proprement et attend jusqu'à 10 minutes. **Il n'y a rien à faire.**
+**Ce qui se passe** : au premier démarrage d'une Ubuntu fraîche, les mises à jour automatiques démarrent souvent toutes seules. Le bootstrap leur demande de s'arrêter proprement. **Il n'y a rien à faire.**
+
+- Si elles n'installent rien (elles téléchargent, ou attendent un réseau qui ne répond pas, ce qui arrive derrière un proxy), le bootstrap les arrête lui-même en moins d'une minute. Il l'écrit : « La mise à jour automatique n'installe rien (elle télécharge, ou attend le réseau) : je l'arrête. »
+- Si un paquet est en cours d'installation, il attend qu'il finisse, jusqu'à 10 minutes.
+
+Les deux cas ont été provoqués sur la VM de test, le premier avec la vraie mise à jour automatique sur un réseau coupé.
 
 **Si l'attente échoue** (bilan `KO` après 10 minutes) : arrête les services à la main, remets dpkg en état, puis relance le bootstrap.
 
@@ -42,19 +50,173 @@ En dernier recours, redémarre la VM et relance le bootstrap.
 
 ## 3. Proxy
 
-**Symptôme** : « Miroir apt injoignable » ou « Dépôt git injoignable », alors que le réseau de l'entreprise passe par un proxy.
-
-**Correction** : donne le proxy à `wget` et au bootstrap. `sudo` ne transmet pas les variables de proxy : l'option `--proxy` est nécessaire.
+Sur un réseau d'entreprise, la VM ne sort souvent que par un proxy, et elle ne reprend pas celui de Windows : il faut le lui donner. Avec un proxy sans mot de passe, la commande du jour J devient ces deux lignes, tapées dans le même terminal :
 
 ```sh
-https_proxy=http://PROXY:PORT wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v2/bootstrap.sh | sudo bash -s -- --proxy http://PROXY:PORT --prenom Alex
+export https_proxy=http://PROXY:PORT
+wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v2/bootstrap.sh | sudo bash -s -- --proxy http://PROXY:PORT --prenom Alex
 ```
 
-Le proxy ne sert que pendant le bootstrap : rien n'est écrit dans la configuration de la machine.
+- La première ligne donne le proxy à `wget`. La seconde le donne au bootstrap : `sudo` ne transmet pas les variables de proxy, l'option `--proxy` est nécessaire.
+- `PROXY` est le nom du proxy ou son adresse IP. Toujours `http://`, jamais `https://`, même pour joindre un site en HTTPS. Sinon le bootstrap répond « Proxy refusé : attendu http://hote:port (http://, même pour du HTTPS). »
+- Pour relancer le bootstrap, la seconde ligne suffit dans le même terminal. Dans un nouveau terminal, retape les deux.
+- Jamais de mot de passe dans ces deux lignes : voir « Proxy avec mot de passe », plus bas.
+- Le proxy ne sert que pendant le bootstrap : rien n'est écrit dans la configuration de la machine.
+
+Essayé avec un proxy de lab, la sortie directe étant coupée : bilan vert, les paquets passent par le proxy.
+
+### Reconnaître ce cas
+
+- **Rien ne s'affiche après ton mot de passe.** L'invite revient vide, ou ne revient pas (Ctrl+C au bout de 30 secondes). Sur un réseau où seul le proxy sort, `wget` ne télécharge pas le script : le bootstrap ne démarre même pas.
+- **« Miroir apt injoignable » ou « Dépôt git injoignable ».** Le script a été téléchargé, mais le bootstrap n'a pas reçu le proxy (donné à `wget` et pas à `--proxy`), ou le proxy refuse.
+
+Sans le `q` de `-qO-`, `wget` dit pourquoi, en anglais :
+
+| Message de `wget` | Ce que ça veut dire |
+|---|---|
+| « unable to resolve host address » ou « Connection timed out » | Rien ne sort en direct : donne le proxy. Si le nom cité est celui du proxy, la VM ne sait pas le résoudre : donne son adresse IP à la place du nom |
+| « Proxy tunneling failed: Proxy Authentication Required » | Le proxy demande un identifiant : « Proxy avec mot de passe », plus bas. Même message alors que tu donnes le bon mot de passe dans le shell root : « Le proxy n'accepte que la session Windows », plus bas |
+| « Proxy tunneling failed: Forbidden » | Le proxy interdit cette adresse |
+| « The certificate of ... is not trusted » | Le proxy déchiffre le HTTPS : plus bas |
+
+Ces messages ont été relevés avec un proxy d'essai. Un vrai proxy peut écrire une autre phrase.
+
+Si tu avais débranché le câble virtuel pour l'installation, vérifie d'abord qu'il est rebranché (`docs/jour-J.md`, section 3, « Au redémarrage ») : sans lui, rien ne sort de la VM, proxy ou pas.
+
+### Ce que le bootstrap affiche
+
+Dès qu'il connaît un proxy, il l'écrit dans ses premières lignes, sans jamais montrer l'identifiant :
+
+```text
+Proxy : http://PROXY:PORT (option --proxy)
+```
+
+- Cette ligne manque : le bootstrap n'a pas reçu de proxy. Vérifie `--proxy` dans la seconde ligne.
+- L'adresse affichée n'est pas la bonne : corrige-la et relance.
+- Sans proxy sur un réseau qui ne répond pas, le bootstrap ne reste pas muet : sur le lab, son refus est arrivé en moins d'une minute.
+
+### Les lignes « Cause probable »
+
+Quand un contrôle du réseau échoue, une ligne `Cause probable :` peut suivre le `KO` et sa ligne `->`. Il y a quatre textes. Les quatre refus ont été provoqués exprès avec le proxy de lab.
+
+**« le proxy demande un identifiant, ou refuse celui qui est donné. »**
+
+- Tu n'as pas donné d'identifiant : le proxy en veut un. Voir « Proxy avec mot de passe ».
+- Tu en as donné un : cherche la faute de frappe, ou un caractère spécial non encodé.
+- L'identifiant est bon et le refus reste : voir « Le proxy n'accepte que la session Windows ».
+
+**« le proxy interdit cette adresse. »**
+
+Le proxy répond, mais il refuse le miroir d'Ubuntu ou GitHub. Aucune commande de la VM ne corrige cela : demande au service informatique d'ouvrir les quatre adresses de `docs/jour-J.md`, section 1.
+
+**« le proxy déchiffre le HTTPS et son certificat n'est pas connu de cette machine (docs/depannage.md, section 3). »**
+
+Voir « Le proxy déchiffre le HTTPS », plus bas.
+
+**« le proxy lui-même ne répond pas : vérifie son adresse et son port. »**
+
+- Le plus souvent : une faute de frappe dans l'adresse ou dans le port.
+- L'adresse est juste et le proxy est écrit par son nom : la VM ne sait peut-être pas résoudre ce nom. Donne son adresse IP.
+
+**Pas de ligne « Cause probable »** : le bootstrap n'a pas reconnu la cause. La réponse de `wget` est à la fin du journal : `sudo tail -n 30 /var/log/decouverte-bootstrap.log`.
+
+### Proxy avec mot de passe
+
+**Ne mets jamais le mot de passe après `--proxy`.** `sudo` recopie la commande entière dans le journal du système, et le stagiaire peut lire ce journal (vérifié sur la VM de test). Passe par un shell root, cinq lignes. Si le mot de passe contient `@`, `#`, `/`, `?`, `%` ou une espace, lis d'abord « Caractères spéciaux », sous le bloc : il s'encode avant la ligne `export`.
+
+```sh
+sudo -i
+unset HISTFILE
+export https_proxy='http://UTILISATEUR:MOTDEPASSE@PROXY:PORT'
+wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v2/bootstrap.sh | bash -s -- --prenom Alex
+exit
+```
+
+- `sudo -i` ouvre un shell root, avec ton mot de passe à toi.
+- `unset HISTFILE` : ce shell n'enregistre pas ce que tu tapes (d'après le manuel de bash, non essayé).
+- Un seul `export` suffit : sans `--proxy`, le bootstrap reprend le proxy de l'environnement de root, pour `wget`, `apt` et `git`.
+- La commande `wget` se tape ici **sans `sudo` et sans `--proxy`** : tu es déjà root.
+- Si rien ne s'affiche et que l'invite revient : `wget` n'a pas pu télécharger le script. Retape la ligne `wget` sans le `q` de `-qO-` et cherche son message dans le tableau de « Reconnaître ce cas ». « Error parsing proxy URL », ou un nom de machine qui contient un morceau du mot de passe : un caractère spécial n'est pas encodé. Devant une adresse mal écrite, `wget` la recopie à l'écran, mot de passe compris : fais-le sans personne derrière toi, et ferme la fenêtre ensuite.
+- Le bootstrap refuse d'entrée un mot de passe qui contient un `@` non encodé : « un @ dans le mot de passe s'écrit %40 ».
+- `exit` ferme le shell root : il emporte le mot de passe. Lis le bilan, puis ferme la fenêtre du terminal : la ligne `export` y est encore lisible.
+- Pour relancer le bootstrap : refais les cinq lignes.
+
+Le bootstrap affiche alors `Proxy : http://PROXY:PORT (variable https_proxy, identifiant non affiché)`.
+
+**Caractères spéciaux.** `@`, `#`, `/`, `?`, `%` et l'espace cassent l'adresse. Encode d'abord le mot de passe, dans le shell root, avant la ligne `export` :
+
+```sh
+python3 -c "import urllib.parse; print(urllib.parse.quote(input(), safe=''))"
+```
+
+Tape le mot de passe, puis Entrée : la ligne affichée est le mot de passe encodé, à mettre dans l'adresse. Par exemple `@` devient `%40`, `#` devient `%23`, `/` devient `%2F`, `?` devient `%3F`, `%` devient `%25`, l'espace devient `%20`. Même règle pour le nom d'utilisateur (non essayé).
+
+**Apostrophes.** Mets toujours l'adresse entre apostrophes, comme ci-dessus : sans elles, le terminal interprète `!`, `$`, `&` et `#`.
+
+Essayé avec un proxy de lab à mot de passe simple (méthode « Basic ») : bilan vert, et le mot de passe n'est ni dans ce que le bootstrap affiche, ni dans son journal, ni dans ce que le stagiaire peut lire. Les commandes étaient envoyées au shell root par un script : la frappe au clavier et l'historique du shell ne sont pas essayés. L'encodage a été vérifié sur la machine de développement, avec `wget`, `apt` et `git`.
+
+### Le proxy déchiffre le HTTPS
+
+Signes : la ligne « Cause probable » qui parle du certificat, ou le message « The certificate of ... is not trusted » de `wget`. Les paquets d'Ubuntu, en HTTP, passent. GitHub, en HTTPS, est refusé.
+
+Le remède est d'installer dans la VM le certificat de l'autorité de l'entreprise. **Non essayé sur la VM de test.** Et rien n'est prévu pour faire entrer ce fichier dans la VM : vois-le la veille avec le service informatique.
+
+Une fois le fichier dans la VM, au format PEM et avec l'extension `.crt` :
+
+```sh
+sudo cp entreprise.crt /usr/local/share/ca-certificates/
+sudo update-ca-certificates
+```
+
+Relance ensuite les commandes du proxy.
+
+Piège : un certificat exporté depuis Windows est d'habitude au format DER. Renommé en `.crt`, il est accepté sans erreur et ne sert à rien. Convertis-le d'abord :
+
+```sh
+openssl x509 -inform der -in entreprise.cer -out entreprise.crt
+```
+
+Sans certificat, il n'y a pas de chemin en ligne. Il reste la VM préparée ailleurs : `docs/jour-J.md`, section 9.
+
+### Le proxy n'accepte que la session Windows
+
+Ce sont les méthodes NTLM et Kerberos. `wget` et `apt` ne savent donner au proxy qu'un nom et un mot de passe simples : ils sont refusés quel que soit le mot de passe. Le script lui-même ne se télécharge pas : rien ne s'affiche, le bootstrap ne démarre pas et n'écrit donc aucune ligne « Cause probable ». Signe : dans le shell root, avec le bon mot de passe, `wget` sans le `q` répond encore « Proxy tunneling failed: Proxy Authentication Required » (relevé sur la machine de développement, avec un proxy d'essai).
+
+Il n'y a pas de chemin en ligne, et aucune commande de la VM n'y change rien. Il reste la VM préparée ailleurs : `docs/jour-J.md`, section 9. Non essayé avec un vrai proxy de ce type.
+
+Un proxy qui propose à la fois la session Windows et le mot de passe simple n'est pas dans ce cas : le proxy de lab annonçait les deux, et les commandes de « Proxy avec mot de passe » sont passées.
+
+### Le proxy de Windows est noté `localhost` ou `127.0.0.1`
+
+C'est un relais installé sur le poste. Sous VirtualBox, la VM ne le joint pas sans un réglage. VM éteinte, dans une invite de commandes Windows :
+
+```text
+"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" modifyvm "NOM_DE_LA_VM" --nat-localhostreachable1 on
+```
+
+Donne ensuite à la VM l'adresse `http://10.0.2.2:PORT`. Le dossier de VirtualBox peut être ailleurs sur le poste. Non essayé.
 
 ## 4. Pas de réseau, ou pas de DNS
 
 **Symptôme** : « Miroir apt injoignable ».
+
+**S'il y a un proxy sur ce réseau**, les deux tests du diagnostic peuvent échouer alors que tout va bien : va d'abord à la section 3. Derrière un proxy, n'impose pas de DNS public : le nom du proxy ne se résoudrait plus.
+
+**Sous VirtualBox en NAT** (non essayé), tape d'abord :
+
+```sh
+ip -4 -brief addr
+```
+
+- Une adresse `10.0.2.15` prouve que la carte de la VM est branchée.
+- Pas d'adresse `10.0.2.15` : la carte de la VM n'a pas de réseau. Si tu avais débranché le câble virtuel pour l'installation, rebranche-le (`docs/jour-J.md`, section 3, « Au redémarrage »).
+- Elle est là et `ping` ou `getent` échouent : vérifie que le poste Windows a lui-même Internet, en ouvrant un site dans son navigateur. S'il l'a, le réseau de l'entreprise bloque la sortie directe de la VM : passe par le proxy (section 3). Ne force pas un DNS public, il serait bloqué lui aussi.
+- Avec un proxy, la VM n'a besoin de résoudre que le nom du proxy. S'il ne se résout pas, donne son adresse IP.
+- Le poste Windows résout les noms et pas la VM : VM éteinte, dans une invite de commandes Windows, tape la ligne ci-dessous.
+
+```text
+"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" modifyvm "NOM_DE_LA_VM" --natdnshostresolver1 on
+```
 
 **Diagnostic** : la première commande teste le réseau sans DNS, la seconde teste le DNS.
 
@@ -63,16 +225,20 @@ ping -c 2 1.1.1.1
 getent hosts archive.ubuntu.com
 ```
 
-- Le `ping` échoue : la VM n'a pas de réseau. Vérifie dans l'hyperviseur que la carte est en NAT et que son câble virtuel est branché, puis `sudo systemctl restart NetworkManager`.
-- Le `ping` passe mais pas `getent` : le DNS ne répond pas. Impose un DNS public le temps de la journée :
+- Le `ping` échoue : la VM n'a pas de réseau. Vérifie dans l'hyperviseur que la carte est en NAT et que son câble virtuel est branché (si tu l'as débranché pour l'installation, rebranche-le), puis `sudo systemctl restart NetworkManager`.
+- Le `ping` passe mais pas `getent` : le DNS ne répond pas. Impose un DNS public le temps de la journée, sauf derrière un proxy :
 
 ```sh
 sudo resolvectl dns "$(ip -o route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p')" 9.9.9.9 1.1.1.1
 ```
 
+Pour annuler ce réglage : redémarre la VM (il n'est pas enregistré).
+
 ## 5. Horloge fausse
 
 **Symptôme** : « Horloge système fausse » ou « Horloge décalée de N h par rapport au miroir apt ». Une VM restaurée ou mise en pause garde souvent une heure ancienne, et apt refuse alors les index des paquets.
+
+Autre forme : un échec à l'étape 3 (« Index des paquets ») après une veille du poste, une pause ou un retour à un instantané. Les dernières lignes du journal contiennent alors « is not valid yet ».
 
 **Correction** : relance le service de temps. Il remet la machine à l'heure en moins de 30 secondes.
 
@@ -82,7 +248,13 @@ sudo systemctl restart chrony
 
 `sudo timedatectl set-ntp true` ne suffit pas : le service tourne déjà et ne rattrape pas un grand écart tout seul.
 
-Sans accès à un serveur de temps, règle l'heure à la main : `sudo date -s '2026-12-04 09:00'`.
+**Sans accès à un serveur de temps** (pas de réseau, ou un proxy : il ne relaie pas l'heure), cette commande ne corrige rien. Sur le réseau d'une entreprise, les serveurs de temps peuvent être injoignables. Règle alors l'heure à la main :
+
+```sh
+sudo date -s '2026-12-04 09:00'
+```
+
+**Sous VirtualBox** (non essayé), autre remède : éteins complètement la VM (`sudo poweroff`), puis démarre-la. C'est au démarrage à froid qu'elle relit l'heure du poste : un simple redémarrage ne le garantit pas.
 
 ## 6. Clavier en QWERTY
 
@@ -153,5 +325,5 @@ Les commandes qui commencent par `sudo` se tapent sous ton compte. Depuis le ter
 | Le stagiaire a perdu son mot de passe | `sudo passwd stagiaire` |
 | Le stagiaire veut recommencer la chasse aux codes | `sudo decouverte-admin reset` |
 | Le stagiaire veut recommencer GameShell | dans sa session : `gameshell --recommencer` |
-| Une mission ne marche plus (fichier effacé, service arrêté) | relancer le bootstrap, puis `sudo decouverte-admin verifier` |
+| Une mission ne marche plus (fichier effacé, service arrêté) | relancer le bootstrap (derrière un proxy : avec les commandes de la section 3, il faut le réseau), puis `sudo decouverte-admin verifier` |
 | La session graphique rame | dans sa session : `xfconf-query -c xfwm4 -p /general/use_compositing -s false` |

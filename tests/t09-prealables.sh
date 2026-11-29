@@ -65,12 +65,14 @@ t9_prealables() {
     fi
 }
 
-# Sur cible propre : le verrou dpkg est tenu au lancement, le bootstrap doit
-# attendre puis réussir sans intervention.
+# Sur cible propre : le verrou dpkg est tenu au lancement par une installation
+# en cours (un processus nommé dpkg) : le bootstrap doit attendre, sans
+# l'interrompre, puis réussir sans intervention.
 t9_verrou() {
-    local code=0
+    local code=0 montage
     titre "T9 : verrou dpkg tenu pendant le lancement"
-    cible_script <<'EOF'
+    montage=$(
+        cible_script <<'EOF' || true
 cat >/tmp/lab-verrou.py <<'PYTHON'
 import fcntl
 import time
@@ -82,15 +84,70 @@ for chemin in ("/var/lib/dpkg/lock-frontend", "/var/lib/dpkg/lock"):
     verrous.append(fichier)
 time.sleep(75)
 PYTHON
-sudo systemd-run --quiet --unit lab-verrou --collect python3 /tmp/lab-verrou.py
+# Le même python3 sous le nom « dpkg » : pour le bootstrap, un paquet s'installe.
+# Le lien est à root, hors de /tmp, où root ne suit pas le lien d'un autre compte.
+sudo install -d -m 0755 /run/lab-verrou
+sudo ln -sf "$(command -v python3)" /run/lab-verrou/dpkg
+sudo systemd-run --quiet --unit lab-verrou --collect /run/lab-verrou/dpkg /tmp/lab-verrou.py
 sleep 2
-systemctl is-active lab-verrou
+if [ "$(systemctl is-active lab-verrou)" = active ] && pgrep -x dpkg >/dev/null; then
+    echo "verrou tenu par un processus nommé dpkg"
+fi
 EOF
+    )
+    if [[ $montage != *"verrou tenu par un processus nommé dpkg"* ]]; then
+        resultat T9 KO "verrou dpkg tenu au lancement : le montage du test n'a pas pris le verrou"
+        return 0
+    fi
     lancer_bootstrap T9-verrou "" --prenom "$PRENOM_TEST" || code=$?
-    if ((code == 0)) && grep -q "Verrou dpkg occupé" "$SORTIES/T9-verrou.txt" && grep -q "^BILAN : OK" "$SORTIES/T9-verrou.txt"; then
-        resultat T9 OK "verrou dpkg tenu 75 s au lancement : attente annoncée puis bilan vert (${DUREE} s)"
+    if ((code == 0)) && grep -q "Verrou dpkg occupé" "$SORTIES/T9-verrou.txt" && grep -q "^BILAN : OK" "$SORTIES/T9-verrou.txt" \
+        && ! grep -q "je l'arrête" "$SORTIES/T9-verrou.txt" && ((DUREE >= 75)); then
+        resultat T9 OK "verrou dpkg tenu 75 s au lancement par une installation en cours : attente annoncée, rien n'est interrompu, puis bilan vert (${DUREE} s)"
     else
         resultat T9 KO "verrou dpkg tenu au lancement : code $code (voir T9-verrou.txt)"
+    fi
+}
+
+# Second passage : le verrou est tenu par un processus qui n'installe rien et
+# qui ne s'arrête pas quand on le lui demande. C'est ce que fait la mise à jour
+# automatique quand elle attend un réseau qui ne répond pas. Le bootstrap doit
+# l'arrêter lui-même, vite, et aboutir.
+t9_verrou_sans_installation() {
+    local code=0 etat montage
+    titre "T9 : verrou dpkg tenu par un processus qui n'installe rien et ignore l'arrêt demandé"
+    montage=$(
+        cible_script <<'EOF' || true
+cat >/tmp/lab-attente.py <<'PYTHON'
+import fcntl
+import signal
+import time
+
+signal.signal(signal.SIGTERM, lambda numero, cadre: None)
+verrous = []
+for chemin in ("/var/lib/dpkg/lock-frontend", "/var/lib/dpkg/lock"):
+    fichier = open(chemin, "a")
+    fcntl.lockf(fichier, fcntl.LOCK_EX)
+    verrous.append(fichier)
+time.sleep(900)
+PYTHON
+sudo systemd-run --quiet --unit lab-attente --collect python3 /tmp/lab-attente.py
+sleep 2
+if [ "$(systemctl is-active lab-attente)" = active ] && ! pgrep -x dpkg >/dev/null; then
+    echo "verrou tenu, aucun dpkg en cours"
+fi
+EOF
+    )
+    if [[ $montage != *"verrou tenu, aucun dpkg en cours"* ]]; then
+        resultat T9 KO "verrou tenu sans installation en cours : le montage du test n'a pas pris le verrou"
+        return 0
+    fi
+    lancer_bootstrap T9-verrou-sans-installation "" --prenom "$PRENOM_TEST" || code=$?
+    etat=$(cible 'systemctl is-active lab-attente 2>&1 || true')
+    if ((code == 0 && DUREE < 120)) && grep -qF "je l'arrête" "$SORTIES/T9-verrou-sans-installation.txt" \
+        && grep -q "^BILAN : OK" "$SORTIES/T9-verrou-sans-installation.txt" && [[ $etat != active ]]; then
+        resultat T9 OK "verrou dpkg tenu par un processus qui n'installe rien et ignore l'arrêt demandé : le bootstrap l'arrête et finit par un bilan vert (${DUREE} s)"
+    else
+        resultat T9 KO "verrou tenu sans installation en cours : code $code en ${DUREE} s, processus « $etat » (voir T9-verrou-sans-installation.txt)"
     fi
 }
 

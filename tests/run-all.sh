@@ -5,7 +5,8 @@
 #   tests/run-all.sh --publier    idem, puis copie le rapport dans docs/ (un fichier par base de test)
 #
 # La variable TESTS limite le cycle (exemple : TESTS="T10" tests/run-all.sh).
-# Après une publication : TESTS=TE tests/run-all.sh joue la commande du README.
+# Après une publication : TESTS=TE tests/run-all.sh joue la commande du README,
+# et TESTS=T11P tests/run-all.sh celle du dépannage (section 3), derrière un proxy.
 # Les sorties brutes vont dans dist/rapports/<date>/ (non versionné).
 set -Eeuo pipefail
 
@@ -49,14 +50,17 @@ fi
 . "$RACINE/tests/ta-accueil.sh"
 # shellcheck source=tests/tp-publication.sh
 . "$RACINE/tests/tp-publication.sh"
+# shellcheck source=tests/t11-proxy.sh
+. "$RACINE/tests/t11-proxy.sh"
 
-TESTS="${TESTS:-T10 T9 T1 T2 T3 T5 T6 TA TP}"
+TESTS="${TESTS:-T10 T9 T1 T2 T3 T5 T6 TA TP T11}"
 DEBUT_CYCLE=$(date +%s)
 MEDIA_INFO="non relevé"
 
-TESTS_CONNUS="T10 T9 T1 T2 T3 T5 T6 TA TP"
-# Hors du cycle, à lancer seul après une publication : TESTS=TE tests/run-all.sh
-TESTS_HORS_CYCLE="TE"
+TESTS_CONNUS="T10 T9 T1 T2 T3 T5 T6 TA TP T11"
+# Hors du cycle, à lancer seuls après une publication : TESTS=TE tests/run-all.sh,
+# puis TESTS=T11P tests/run-all.sh
+TESTS_HORS_CYCLE="TE T11P"
 
 demande() { [[ " $TESTS " == *" $1 "* ]]; }
 
@@ -146,6 +150,8 @@ ecrire_rapport() {
 terminer() {
     local code=$?
     trap - EXIT
+    # Un cycle interrompu ne laisse derrière lui ni proxy de lab ni serveur.
+    proxy_arreter
     servir_arreter
     exit "$code"
 }
@@ -162,7 +168,7 @@ derouler() {
         t10_qualite
     fi
 
-    if demande T9 || demande T1 || demande T2 || demande T3 || demande T5 || demande T6 || demande TA || demande TP; then
+    if demande T9 || demande T1 || demande T2 || demande T3 || demande T5 || demande T6 || demande TA || demande TP || demande T11; then
         servir_demarrer
         echo "Arbre servi à la cible : commit de test $COMMIT_TEST (identique à HEAD : $ARBRE_PROPRE)"
     fi
@@ -210,6 +216,7 @@ derouler() {
     if demande T9; then
         remise_a_zero
         t9_verrou
+        t9_verrou_sans_installation
         remise_a_zero
         t9_horloge
     fi
@@ -219,9 +226,20 @@ derouler() {
         tp_depot_public
     fi
 
+    if demande T11; then
+        remise_a_zero
+        MEDIA_INFO=$(cible 'cat /var/log/installer/media-info 2>/dev/null' || echo "absent")
+        t11_proxy
+    fi
+
     if demande TE; then
         remise_a_zero
         te_version_publiee
+    fi
+
+    # T11P remet lui-même la cible à zéro, une fois sa commande trouvée.
+    if demande T11P; then
+        t11_proxy_publie
     fi
 
     # Chaque test demandé doit avoir rendu au moins un résultat.

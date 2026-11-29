@@ -6,6 +6,7 @@
 #
 # Options : --prenom PRENOM, --mot-de-passe MOT, --proxy URL, --aide.
 # Variables : DECOUVERTE_REPO_URL et DECOUVERTE_REF (dépôt et référence git à utiliser).
+# Sans --proxy, un proxy déjà dans l'environnement (https_proxy, http_proxy) est repris.
 #
 # Tout le corps est dans des fonctions, appelées à la dernière ligne : un
 # téléchargement tronqué n'exécute rien.
@@ -25,10 +26,19 @@ principal() {
     # 27 novembre 2026, 00:00 UTC : une horloge antérieure est forcément fausse.
     HORLOGE_PLANCHER=1795737600
     VERROU_ATTENTE_MAX=600
+    # Durée maximale d'une sonde du réseau, en secondes. Sans elle, wget essaie
+    # tour à tour chaque adresse d'un miroir qui en a dix-huit : plus de six
+    # minutes d'écran muet sur un réseau où seul un proxy sort.
+    SONDE_MAX=30
 
     PRENOM=""
     MOT_DE_PASSE="linux"
     PROXY=""
+    # Le proxy retenu sans son identifiant, d'où il vient, et l'identifiant
+    # lui-même (« nom:motdepasse@ »), qui n'est jamais affiché ni journalisé.
+    PROXY_AFFICHABLE=""
+    PROXY_ORIGINE=""
+    PROXY_IDENTIFIANT=""
     ETAPE=0
     NB_ETAPES=8
     TITRE_ETAPE="démarrage"
@@ -43,7 +53,9 @@ principal() {
     export LC_ALL=C.UTF-8
     export DEBIAN_FRONTEND=noninteractive
     export NEEDRESTART_SUSPEND=1
-    # Aucune question interactive : rien ne lit le clavier.
+    # Aucune question interactive : rien ne lit le clavier, et git ne demande
+    # jamais un identifiant sur le terminal.
+    export GIT_TERMINAL_PROMPT=0
     exec </dev/null
 
     lire_options "$@"
@@ -77,12 +89,15 @@ Usage : sudo bash bootstrap.sh [--prenom PRENOM] [--mot-de-passe MOT] [--proxy U
   --prenom PRENOM       prénom du stagiaire, affiché dans les messages d'accueil
   --mot-de-passe MOT    mot de passe du compte stagiaire (par défaut : linux)
   --proxy URL           proxy HTTP à utiliser pendant l'installation
-                        (exemple : http://proxy.exemple.fr:3128)
+                        (exemple : http://proxy.exemple.fr:3128 ; toujours
+                        http://, même pour du HTTPS ; jamais de mot de passe
+                        ici, voir docs/depannage.md, section 3)
   --aide                affiche cette aide
 
 Variables d'environnement : DECOUVERTE_REPO_URL et DECOUVERTE_REF choisissent
 le dépôt et la référence git (par défaut : le dépôt public, à la version de ce
-script).
+script). Sans --proxy, la première variable non vide parmi https_proxy,
+http_proxy, HTTPS_PROXY et HTTP_PROXY donne le proxy.
 EOF
 }
 
@@ -137,25 +152,73 @@ lire_options() {
     if [[ $MOT_DE_PASSE == *'{{'* || $MOT_DE_PASSE == *'{%'* || $MOT_DE_PASSE == *'{#'* ]]; then
         abandonner "Mot de passe refusé : il ne doit contenir ni {{ ni {% ni {#."
     fi
-    if [[ -n $PROXY ]]; then
-        [[ $PROXY =~ ^https?://[^[:space:]]+$ ]] || abandonner "Proxy refusé : attendu http://hote:port."
-        export http_proxy="$PROXY" https_proxy="$PROXY" HTTP_PROXY="$PROXY" HTTPS_PROXY="$PROXY"
+    lire_proxy
+}
+
+# Retient le proxy de l'option --proxy ou, à défaut, celui de l'environnement,
+# et le donne à wget, apt et git pour la durée du bootstrap.
+lire_proxy() {
+    local variable autorite origine="option --proxy" refus="Proxy refusé"
+    if [[ -z $PROXY ]]; then
+        # wget et apt ne lisent que les minuscules, et chacun sa variable : la
+        # première qui est renseignée sert pour les quatre.
+        for variable in https_proxy http_proxy HTTPS_PROXY HTTP_PROXY; do
+            if [[ -n ${!variable:-} ]]; then
+                PROXY="${!variable}"
+                origine="variable $variable"
+                refus="Proxy refusé (variable $variable)"
+                break
+            fi
+        done
     fi
-    # Avec un proxy, donné par l'option ou déjà dans l'environnement, les
-    # adresses de cette machine (mission 8) ne doivent pas passer par lui.
-    if [[ -n ${http_proxy:-}${HTTP_PROXY:-}${https_proxy:-}${HTTPS_PROXY:-} ]]; then
-        no_proxy="${no_proxy:-${NO_PROXY:-}}"
-        export no_proxy="${no_proxy:+$no_proxy,}localhost,127.0.0.1,::1"
-        export NO_PROXY="$no_proxy"
+    [[ -n $PROXY ]] || return 0
+    # wget n'accepte que cette forme, y compris pour joindre un site en https.
+    [[ $PROXY =~ ^http://[^[:space:]]+$ ]] || abandonner "$refus : attendu http://hote:port (http://, même pour du HTTPS)."
+    # Un seul « @ » au plus avant l'hôte. Un second vient d'un mot de passe non
+    # encodé : wget couperait l'adresse au mauvais endroit et recopierait la fin
+    # du mot de passe dans ses messages. La valeur n'est pas affichée ici.
+    autorite="${PROXY#http://}"
+    autorite="${autorite%%/*}"
+    if [[ $autorite == *@*@* ]]; then
+        abandonner "$refus : un @ dans le mot de passe s'écrit %40 (docs/depannage.md, section 3)."
+    fi
+    export http_proxy="$PROXY" https_proxy="$PROXY" HTTP_PROXY="$PROXY" HTTPS_PROXY="$PROXY"
+    # Les adresses de cette machine (mission 8) ne passent pas par le proxy.
+    no_proxy="${no_proxy:-${NO_PROXY:-}}"
+    export no_proxy="${no_proxy:+$no_proxy,}localhost,127.0.0.1,::1"
+    export NO_PROXY="$no_proxy"
+    # Un proxy d'entreprise annonce souvent plusieurs méthodes d'identification :
+    # git choisirait Negotiate, sans ticket, là où wget et apt passent en Basic.
+    export GIT_HTTP_PROXY_AUTHMETHOD="${GIT_HTTP_PROXY_AUTHMETHOD:-basic}"
+    PROXY_AFFICHABLE="$PROXY"
+    PROXY_ORIGINE="$origine"
+    if [[ $PROXY == *@* ]]; then
+        PROXY_IDENTIFIANT="${PROXY#http://}"
+        PROXY_IDENTIFIANT="${PROXY_IDENTIFIANT%@*}@"
+        PROXY_AFFICHABLE="http://${PROXY##*@}"
+        PROXY_ORIGINE+=", identifiant non affiché"
     fi
 }
 
 # --- Affichage et journal ---------------------------------------------------
 
 journaliser() {
+    local texte="$*"
     if ((JOURNAL_OUVERT == 1)); then
-        printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$JOURNAL"
+        if [[ -n $PROXY_IDENTIFIANT ]]; then
+            texte="${texte//"$PROXY_IDENTIFIANT"/}"
+        fi
+        printf '%s %s\n' "$(date '+%F %T')" "$texte" >>"$JOURNAL"
     fi
+}
+
+# Filtre : recopie son entrée sans l'identifiant du proxy. Un outil peut
+# recopier l'adresse du proxy, mot de passe compris, dans un message d'erreur.
+sans_identifiant() {
+    local ligne
+    while IFS= read -r ligne || [[ -n $ligne ]]; do
+        printf '%s\n' "${ligne//"$PROXY_IDENTIFIANT"/}"
+    done
 }
 
 dire() {
@@ -181,7 +244,11 @@ etape() {
 executer() {
     journaliser "+ $*"
     COMMANDE_EN_COURS="$*"
-    "$@" >>"$JOURNAL" 2>&1
+    if [[ -n $PROXY_IDENTIFIANT ]]; then
+        "$@" 2>&1 | sans_identifiant >>"$JOURNAL"
+    else
+        "$@" >>"$JOURNAL" 2>&1
+    fi
     COMMANDE_EN_COURS=""
 }
 
@@ -227,6 +294,9 @@ ouvrir_journal() {
     } >>"$JOURNAL"
     dire "Journée découverte Linux : préparation de la machine"
     dire "Journal complet : $JOURNAL"
+    if [[ -n $PROXY_AFFICHABLE ]]; then
+        dire "Proxy : $PROXY_AFFICHABLE ($PROXY_ORIGINE)"
+    fi
 }
 
 # --- Étape 1 : contrôles préalables (aucune modification du système) --------
@@ -324,7 +394,7 @@ prealable_horloge() {
     maintenant=$(date +%s)
     if ((maintenant < HORLOGE_PLANCHER || maintenant > HORLOGE_PLANCHER + 3 * 365 * 86400)); then
         prealable_ko "Horloge système fausse : $(date '+%F %T')" \
-            "Règle l'heure : sudo systemctl restart chrony   (ou, sans réseau : sudo date -s 'AAAA-MM-JJ HH:MM')"
+            "Règle l'heure : sudo systemctl restart chrony   (sans réseau ou derrière un proxy : sudo date -s 'AAAA-MM-JJ HH:MM')"
     else
         prealable_ok "Horloge système : $(date '+%F %T')"
     fi
@@ -353,12 +423,44 @@ miroir_apt() {
 }
 
 # Rend 0 si l'URL répond. Écrit les en-têtes de la réponse sur la sortie standard.
+# Messages de wget en anglais, quelle que soit la langue de la session :
+# cause_probable les reconnaît.
 sonder_url() {
-    wget --server-response --spider --timeout=10 --tries=2 "$1" 2>&1
+    LC_ALL=C.UTF-8 timeout --foreground "$SONDE_MAX" wget --prefer-family=IPv4 --server-response --spider --timeout=10 --tries=2 "$1" 2>&1
+}
+
+# Après l'échec d'une sonde : une ligne qui nomme la cause, quand la sortie de
+# wget ($1) la montre. Rien n'est affiché si la cause n'est pas reconnue.
+cause_probable() {
+    local sortie="$1" cause="" hote ligne
+    if grep -qE 'HTTP/[0-9.]+ 407|Proxy Authentication Required' <<<"$sortie"; then
+        cause="le proxy demande un identifiant, ou refuse celui qui est donné."
+    elif grep -q 'tunneling failed: Forbidden' <<<"$sortie" \
+        || { [[ -n $PROXY ]] && grep -qE 'HTTP/[0-9.]+ 403' <<<"$sortie"; }; then
+        cause="le proxy interdit cette adresse."
+    elif grep -q 'have a known issuer' <<<"$sortie"; then
+        cause="le proxy déchiffre le HTTPS et son certificat n'est pas connu de cette machine (docs/depannage.md, section 3)."
+    elif [[ -n $PROXY ]]; then
+        # Avec un proxy, wget ne s'adresse qu'à lui : une connexion refusée ou
+        # expirée, ou un nom introuvable, sont alors ceux du proxy.
+        hote="${PROXY_AFFICHABLE#http://}"
+        hote="${hote%%/*}"
+        hote="${hote%:*}"
+        while IFS= read -r ligne; do
+            if [[ $ligne == *"failed: "* || $ligne == *"unable to resolve host address"* ]] \
+                && [[ ${ligne,,} == *"${hote,,}"* ]]; then
+                cause="le proxy lui-même ne répond pas : vérifie son adresse et son port."
+                break
+            fi
+        done <<<"$sortie"
+    fi
+    if [[ -n $cause ]]; then
+        dire "      Cause probable : $cause"
+    fi
 }
 
 prealable_reseau() {
-    local miroir codename url_test entetes date_http ecart
+    local miroir codename url_test entetes date_http ecart sortie
     miroir=$(miroir_apt)
     # shellcheck source=/dev/null
     codename=$(. /etc/os-release && printf '%s' "${VERSION_CODENAME:-resolute}")
@@ -370,30 +472,37 @@ prealable_reseau() {
             ecart=$(($(date +%s) - date_http))
             if ((ecart > 43200 || ecart < -43200)); then
                 prealable_ko "Horloge décalée de $((ecart / 3600)) h par rapport au miroir apt" \
-                    "Règle l'heure : sudo systemctl restart chrony   (ou, sans réseau : sudo date -s 'AAAA-MM-JJ HH:MM')"
+                    "Règle l'heure : sudo systemctl restart chrony   (sans réseau ou derrière un proxy : sudo date -s 'AAAA-MM-JJ HH:MM')"
             fi
         fi
     else
         journaliser "$entetes"
         prealable_ko "Miroir apt injoignable : $miroir" \
-            "Vérifie le réseau de la VM (carte en NAT, câble branché), ajoute --proxy URL s'il y a un proxy, ou utilise l'ISO hors ligne."
+            "Vérifie le réseau de la VM (carte en NAT, câble branché). S'il y a un proxy, ajoute --proxy URL : voir docs/depannage.md, section 3."
+        cause_probable "$entetes"
     fi
 
-    if depot_joignable; then
+    if sortie=$(depot_joignable); then
         prealable_ok "Dépôt git joignable : $DEPOT_URL"
     else
+        if [[ -n $sortie ]]; then
+            journaliser "$sortie"
+        fi
         prealable_ko "Dépôt git injoignable : $DEPOT_URL" \
-            "Vérifie le réseau et le proxy (--proxy URL), ou utilise l'ISO hors ligne."
+            "Vérifie le réseau. S'il y a un proxy, ajoute --proxy URL : voir docs/depannage.md, section 3."
+        cause_probable "$sortie"
     fi
 }
 
+# Rend 0 si le dépôt répond. Écrit ce que dit wget sur la sortie standard.
 depot_joignable() {
     local reste hote port
     case "$DEPOT_URL" in
         http://* | https://*)
             # Une vraie lecture (GET) et non la sonde « --spider » : celle-ci
             # envoie HEAD, que GitHub refuse sur cette adresse (405).
-            wget -q -O /dev/null --timeout=10 --tries=2 "${DEPOT_URL%/}/info/refs?service=git-upload-pack"
+            LC_ALL=C.UTF-8 timeout --foreground "$SONDE_MAX" wget --prefer-family=IPv4 -O /dev/null --timeout=10 --tries=2 \
+                "${DEPOT_URL%/}/info/refs?service=git-upload-pack" 2>&1
             ;;
         git://*)
             reste="${DEPOT_URL#git://}"
@@ -437,8 +546,27 @@ for chemin in sys.argv[1:]:
 PYTHON
 }
 
+# PID des processus qui tiennent un verrou de dpkg ou d'apt.
+detenteurs_des_verrous() {
+    lslocks --noheadings --raw --output PID,PATH 2>/dev/null \
+        | awk '$2 ~ "^/var/lib/dpkg/lock" || $2 == "/var/lib/apt/lists/lock" || $2 == "/var/cache/apt/archives/lock" { print $1 }' \
+        | sort -u
+}
+
+# Envoie un signal à ce qui tient le verrou. À n'appeler que si aucun paquet
+# n'est en cours d'installation : la mise à jour automatique ne fait alors que
+# télécharger, ou attend un réseau qui ne répond pas (derrière un proxy, elle
+# peut attendre très longtemps, verrou en main). L'arrêter ne casse rien.
+interrompre_les_detenteurs() {
+    local signal="$1" pid
+    for pid in $(detenteurs_des_verrous); do
+        journaliser "signal $signal au processus $pid : $(ps -o args= -p "$pid" 2>/dev/null || true)"
+        kill "-$signal" "$pid" 2>/dev/null || true
+    done
+}
+
 liberer_verrou_dpkg() {
-    local unite attente=0 tenus
+    local unite attente=0 tenus sans_dpkg=0
     REMEDE="Une mise à jour est peut-être encore en cours. Attends quelques minutes, ou redémarre la VM, puis relance la même commande."
 
     # Les minuteurs d'abord, pour que rien ne démarre pendant l'installation.
@@ -450,7 +578,7 @@ liberer_verrou_dpkg() {
     if [[ -n $tenus ]]; then
         dire "  Une mise à jour automatique est en cours : arrêt propre demandé, patience."
         journaliser "verrous tenus : $tenus"
-        executer ps -eo pid,etimes,args --sort=etimes || true
+        executer bash -c "ps -eo pid,etimes,args --sort=etimes | grep -E '[a]pt|[d]pkg|[u]nattended|[p]ackagekit'" || true
         # systemctl stop laisse le paquet en cours se terminer avant de rendre la main.
         for unite in apt-daily.service apt-daily-upgrade.service packagekit.service; do
             executer timeout "$VERROU_ATTENTE_MAX" systemctl stop "$unite" || true
@@ -460,8 +588,22 @@ liberer_verrou_dpkg() {
     while tenus=$(verrous_tenus) && [[ -n $tenus ]]; do
         if ((attente >= VERROU_ATTENTE_MAX)); then
             dire "  KO  Le verrou dpkg est toujours tenu après $VERROU_ATTENTE_MAX secondes."
-            executer ps -eo pid,etimes,args --sort=etimes || true
+            executer bash -c "ps -eo pid,etimes,args --sort=etimes | grep -E '[a]pt|[d]pkg|[u]nattended|[p]ackagekit'" || true
             return 1
+        fi
+        # Un paquet en cours d'installation (dpkg tourne) : on attend. Sinon, au
+        # deuxième relevé de suite sans dpkg, arrêt demandé à ce qui tient le
+        # verrou, puis arrêt forcé quinze secondes plus tard.
+        if pgrep -x dpkg >/dev/null 2>&1; then
+            sans_dpkg=0
+        else
+            sans_dpkg=$((sans_dpkg + 1))
+        fi
+        if ((sans_dpkg == 2)); then
+            dire "  La mise à jour automatique n'installe rien (elle télécharge, ou attend le réseau) : je l'arrête."
+            interrompre_les_detenteurs TERM
+        elif ((sans_dpkg >= 5 && sans_dpkg % 5 == 0)); then
+            interrompre_les_detenteurs KILL
         fi
         if ((attente % 30 == 0)); then
             dire "  Verrou dpkg occupé, j'attends qu'il se libère ($attente s sur $VERROU_ATTENTE_MAX au plus)..."
@@ -563,6 +705,10 @@ PYTHON
         ANSIBLE_CONFIG="$DESTINATION/ansible.cfg" ANSIBLE_FORCE_COLOR=0 \
             ansible-playbook -i localhost, site.yml -e "@$parametres"
     ) >"$sortie" 2>&1 || code=$?
+    if [[ -n $PROXY_IDENTIFIANT ]]; then
+        sans_identifiant <"$sortie" >"$sortie.filtre"
+        mv "$sortie.filtre" "$sortie"
+    fi
     cat "$sortie" >>"$JOURNAL"
     RECAP_ANSIBLE=$(grep -E '^localhost[[:space:]]*:' "$sortie" | tail -n 1 || true)
     if ((code != 0)); then
@@ -577,7 +723,9 @@ PYTHON
 
 verifier_machine() {
     local code=0 nb_ok nb_ko
-    SORTIE_VERIFICATION=$(/usr/local/sbin/decouverte-admin verifier 2>&1) || code=$?
+    # Sans le proxy : la vérification ne sort pas de la machine.
+    SORTIE_VERIFICATION=$(env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
+        /usr/local/sbin/decouverte-admin verifier 2>&1) || code=$?
     printf '%s\n' "$SORTIE_VERIFICATION" >>"$JOURNAL"
     nb_ok=$(printf '%s\n' "$SORTIE_VERIFICATION" | grep -c '^OK  ' || true)
     nb_ko=$(printf '%s\n' "$SORTIE_VERIFICATION" | grep -c '^KO  ' || true)

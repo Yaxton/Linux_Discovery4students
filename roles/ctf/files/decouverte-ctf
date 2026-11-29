@@ -16,6 +16,9 @@
 # commande : la ligne de commande d'un processus est lisible par tous.
 set -Eeuo pipefail
 umask 077
+# Rien ici ne sort de la machine. L'adresse d'un proxy peut porter un mot de
+# passe : elle ne doit pas passer aux processus lancés au nom du stagiaire.
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY
 
 SOURCE=/opt/decouverte/ctf
 PUBLIC=/usr/local/share/decouverte

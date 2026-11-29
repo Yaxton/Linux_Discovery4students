@@ -180,3 +180,35 @@ Les relectures successives ont rendu 28, 37, 21, 15 puis 3 constats, de moins en
 - **Correctif** : la sonde lit vraiment l'adresse (GET). Une étiquette publiée ne se modifie pas : la correction est dans v2.
 - **Tests ajoutés** : TP, dans chaque cycle, lance le bootstrap de l'arbre de travail contre le dépôt public en `https` (dernière étiquette publiée), pour ne plus dépendre du seul tunnel. TE, à lancer après chaque publication (`TESTS=TE tests/run-all.sh`), joue la commande exacte du README sur cible propre et compare le commit installé à celui de l'étiquette.
 - **Leçon** : tout chemin que le banc remplace par un raccourci doit aussi avoir une épreuve sur le vrai chemin.
+
+## 29 novembre 2026 : proxy et VirtualBox (version 3)
+
+L'encadrant a annoncé un proxy d'entreprise probable et VirtualBox comme hyperviseur. Ni l'un ni l'autre n'existe au lab.
+
+### Étude
+
+Deux analystes, chacun suivi d'un vérificateur chargé de réfuter ses points : tous les accès réseau du jour J derrière un proxy (20 points, tous confirmés), et ce qui diffère sous VirtualBox (21 points, 19 confirmés). Un troisième a conçu le test du proxy. Ce qui en ressort :
+
+- **Proxy simple ou à mot de passe simple** : le chemin en ligne passe, avec `--proxy` ou par un shell root.
+- **Proxy qui n'accepte que la session Windows, proxy qui déchiffre le HTTPS, adresse interdite** : pas de remède en une commande. Le chemin en ligne ne peut pas être garanti tant que ces réponses ne sont pas connues : d'où la rubrique « Le réseau du poste, à demander la veille » de `docs/jour-J.md`, et le plan d'une VM préparée ailleurs (section 9, non essayé).
+- **VirtualBox** : l'installation sans surveillance, cochée par défaut, crée un compte et un clavier non voulus ; les valeurs proposées (1 processeur, 2048 Mo) sont à changer. Tout cela vient du manuel et du code de VirtualBox, pas d'un essai : `tests/reste-a-valider.md` demande une répétition.
+
+### Un proxy de lab, et le test T11
+
+- **Montage** : `tests/proxy-lab.py`, un petit proxy HTTP (relais et méthode CONNECT, variantes à identifiant, à refus et à déchiffrement), tourne sur la machine de dev. La cible le voit sur sa boucle locale par un tunnel SSH inverse de plus, et sa sortie directe vers Internet est coupée. La coupure est prouvée avant chaque cas : la sonde directe échoue, la même par le proxy réussit.
+- **T11, dans chaque cycle** : bootstrap complet avec `--proxy` ; proxy pris dans l'environnement de root ; proxy à identifiant par un shell root, depuis une cible propre, dépôt public en `https` ; les refus et leur cause ; rien du proxy ne reste sur la machine ; la mission 8 marche toujours.
+- **T11P, après publication** : les deux lignes de la section 3 du dépannage, depuis l'adresse publique, derrière le proxy. Sa mécanique a été jouée avec la version 2 publiée : bilan vert en 50 secondes.
+
+### Ce que les essais ont montré, et ce qui a changé dans le bootstrap
+
+- **Un mot de passe écrit après `--proxy` est lisible par le stagiaire** : sudo recopie la commande dans le journal du système, et son compte est dans le groupe `adm`. Vérifié sur la cible. La marche à suivre est donc un shell root, où le proxy est exporté ; le bootstrap reprend le proxy de l'environnement, ne l'affiche et ne le journalise jamais avec son identifiant, et ne le passe plus à ce qui ne sort pas de la machine.
+- **Six minutes d'écran muet** : sans proxy, sur un réseau où les noms se résolvent et où les connexions restent sans réponse, la sonde du miroir essayait une à une ses dix-huit adresses (383 secondes mesurées). Chaque sonde est maintenant bornée à 30 secondes : le refus arrive en moins d'une minute.
+- **Le verrou des mises à jour automatiques** : sur ce même réseau, la mise à jour automatique d'Ubuntu attend indéfiniment en tenant le verrou de dpkg, et ne s'arrête pas quand on le lui demande (reproduit sur la cible). Le bootstrap attendait dix minutes puis échouait. Il arrête maintenant lui-même ce qui tient le verrou quand aucun paquet n'est en cours d'installation ; si `dpkg` tourne, il attend comme avant. Deux tests : T9 (un processus qui tient le verrou sans rien installer et ignore l'arrêt demandé) et T11 (la vraie mise à jour automatique, sur le réseau muet, derrière le proxy).
+- **Cause probable** : quand une sonde du réseau échoue, le bootstrap nomme la cause s'il la reconnaît (identifiant refusé, adresse interdite, HTTPS déchiffré, proxy injoignable).
+- **git** : jamais de question sur le terminal, et authentification simple forcée devant un proxy qui annonce aussi la session Windows (sans cela git échoue là où wget et apt passent).
+- **`--proxy`** n'accepte que `http://`, et refuse un mot de passe qui contient un « @ » non encodé.
+- **Les remèdes ne renvoient plus à une ISO hors ligne**, qui n'existe pas encore.
+
+### Ce que T11 ne prouve pas
+
+Le proxy du lab ne déchiffre que pour provoquer un refus, ne parle ni NTLM ni Kerberos, et ne filtre pas par catégorie. Un bilan vert ici ne dit rien du vrai proxy de l'entreprise. Le chemin qui ne dépend pas du réseau (mode hors ligne, image de VM) reste à écrire : lot P1.

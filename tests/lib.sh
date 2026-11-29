@@ -13,6 +13,9 @@ PORT_GIT=19418
 REF_TEST=refs/tests/courant
 URL_BOOTSTRAP="http://127.0.0.1:$PORT_HTTP/bootstrap.sh"
 URL_DEPOT="git://127.0.0.1:$PORT_GIT/$(basename "$RACINE")"
+# Tunnels qu'un test ajoute à ceux du dépôt local (T11 : les proxys de lab),
+# sous la forme d'options de ssh : -R port:127.0.0.1:port.
+TUNNELS_EN_PLUS=()
 
 SORTIES="${SORTIES:-$RACINE/dist/rapports/$(date +%Y%m%d-%H%M%S)}"
 RESULTATS="$SORTIES/resultats.tsv"
@@ -50,9 +53,14 @@ en_stagiaire() {
 
 # Commande sur la cible avec le tunnel vers le dépôt local.
 cible_tunnel() {
+    cible_tunnel_entree "$@" </dev/null
+}
+
+# La même, qui lit la suite de ses commandes sur l'entrée standard.
+cible_tunnel_entree() {
     ssh -o BatchMode=yes -o ExitOnForwardFailure=yes \
         -R "$PORT_HTTP:127.0.0.1:$PORT_HTTP" -R "$PORT_GIT:127.0.0.1:$PORT_GIT" \
-        "$CIBLE" "$@" </dev/null
+        "${TUNNELS_EN_PLUS[@]}" "$CIBLE" "$@"
 }
 
 # --- Dépôt local servi à la cible --------------------------------------------

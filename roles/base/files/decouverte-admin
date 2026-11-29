@@ -2,6 +2,10 @@
 # decouverte-admin : commandes de l'encadrant pour la journée découverte.
 set -Eeuo pipefail
 
+# Rien ici ne sort de la machine. L'adresse d'un proxy peut porter un mot de
+# passe : elle ne doit pas passer aux processus lancés au nom du stagiaire.
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY
+
 LIB=/usr/local/lib/decouverte
 ETAT=/var/lib/decouverte
 # PARTAGE sert aux fichiers de contrôle de verifs.d.

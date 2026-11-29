@@ -17,7 +17,7 @@ Le jour J, personne ne peut déboguer. Tout ce qui est décrit ici a donc été 
 ## Machine virtuelle attendue
 
 - 2 processeurs virtuels, 4 Go de mémoire, 25 Go de disque, une carte réseau en NAT.
-- N'importe quel hyperviseur (VirtualBox, VMware, Hyper-V) : rien ne dépend des additions invité.
+- N'importe quel hyperviseur (VirtualBox, VMware, Hyper-V) : rien ne dépend des additions invité. Les tests tournent sur Proxmox : les réglages propres à VirtualBox, non essayés, sont dans [`docs/jour-J.md`](docs/jour-J.md).
 - Système installé depuis **une seule ISO, figée** :
 
 | | |
@@ -43,6 +43,8 @@ Le bootstrap refuse toute autre version du système.
 La procédure complète, écran par écran, est dans [`docs/jour-J.md`](docs/jour-J.md) : création de la VM, installation du système, contrôle visuel, déroulé de la journée, solutions des missions.
 
 Options du bootstrap : `--prenom PRENOM`, `--mot-de-passe MOT`, `--proxy URL`. Relancer la même commande ne casse rien : les codes et la progression sont conservés.
+
+Derrière un proxy d'entreprise, la commande change, et un mot de passe ne s'écrit jamais après `--proxy` : voir [`docs/jour-J.md`](docs/jour-J.md), section 1, « Le réseau du poste, à demander la veille ».
 
 En cas d'échec, une ligne `KO` dit ce qui ne va pas, suivie de sa correction quand il y en a une. Les pannes probables et leur correction en une commande sont dans [`docs/depannage.md`](docs/depannage.md).
 

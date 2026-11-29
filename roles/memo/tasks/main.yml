@@ -59,6 +59,13 @@
           chmod 0644 "$cible" || exit 1
           echo "MODIFIE $fichier"
       done
+  # Sans le proxy du bootstrap : son adresse peut porter un mot de passe, et ce
+  # processus appartient au stagiaire.
+  environment:
+    http_proxy: ""
+    https_proxy: ""
+    HTTP_PROXY: ""
+    HTTPS_PROXY: ""
   register: memo_depot
   changed_when: "'MODIFIE' in memo_depot.stdout"
 
