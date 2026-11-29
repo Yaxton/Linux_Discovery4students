@@ -21,7 +21,7 @@ Les corrections des sections 1, 2 et 4 à 6 ont été essayées sur la VM de tes
 **L'invite revient, sans aucun message.** `wget` n'a rien pu télécharger (pas de réseau, proxy, faute de frappe dans l'adresse), et l'option `-q` cache son message d'erreur. Relance sans le `q` pour lire l'erreur de `wget` :
 
 ```sh
-wget -O- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh | sudo bash -s -- --prenom Alex
+wget -O- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v4/bootstrap.sh | sudo bash -s -- --prenom Alex
 ```
 
 - « unable to resolve host address » ou « Connection timed out » : la VM ne sort pas. S'il y a un proxy sur ce réseau, section 3. Sinon, section 4.
@@ -54,7 +54,7 @@ Sans objet si le poste passe par le partage de connexion d'un téléphone. Sur u
 
 ```sh
 export https_proxy=http://PROXY:PORT
-wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh | sudo bash -s -- --proxy http://PROXY:PORT --prenom Alex
+wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v4/bootstrap.sh | sudo bash -s -- --proxy http://PROXY:PORT --prenom Alex
 ```
 
 - La première ligne donne le proxy à `wget`. La seconde le donne au bootstrap : `sudo` ne transmet pas les variables de proxy, l'option `--proxy` est nécessaire.
@@ -128,7 +128,7 @@ Voir « Le proxy déchiffre le HTTPS », plus bas.
 sudo -i
 unset HISTFILE
 export https_proxy='http://UTILISATEUR:MOTDEPASSE@PROXY:PORT'
-wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh | bash -s -- --prenom Alex
+wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v4/bootstrap.sh | bash -s -- --prenom Alex
 exit
 ```
 
@@ -224,7 +224,7 @@ Ces questions ne servent que si le poste passe par le réseau de l'entreprise, e
 http://archive.ubuntu.com/ubuntu/dists/resolute/InRelease
 http://security.ubuntu.com/ubuntu/dists/resolute-security/InRelease
 https://github.com/Yaxton/Linux_Discovery4students
-https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh
+https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v4/bootstrap.sh
 ```
 
 - Une adresse refusée ferme le chemin en ligne.

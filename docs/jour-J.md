@@ -141,7 +141,7 @@ Active maintenant le partage de connexion du téléphone et relie le poste à ce
 Ouvre un terminal avec Ctrl+Alt+T (ou par le menu en haut à gauche, « Émulateur de terminal ») et tape la commande, en remplaçant le prénom :
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh | sudo bash -s -- --prenom Alex
+wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v4/bootstrap.sh | sudo bash -s -- --prenom Alex
 ```
 
 - Le tube `|` se tape avec AltGr et le 6 du haut du clavier, pas celui du pavé numérique. Essaie-le d'abord seul.
@@ -152,7 +152,7 @@ wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/b
 Si le tube ne passe pas, tape ces deux commandes, sans tube (variante non essayée telle quelle dans le lab) :
 
 ```sh
-wget -O b.sh https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh
+wget -O b.sh https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v4/bootstrap.sh
 sudo bash b.sh --prenom Alex
 ```
 
