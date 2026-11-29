@@ -44,7 +44,7 @@ La procédure complète, écran par écran, est dans [`docs/jour-J.md`](docs/jou
 
 Options du bootstrap : `--prenom PRENOM`, `--mot-de-passe MOT`, `--proxy URL`. Relancer la même commande ne casse rien : les codes et la progression sont conservés.
 
-Derrière un proxy d'entreprise, la commande change, et un mot de passe ne s'écrit jamais après `--proxy` : voir [`docs/jour-J.md`](docs/jour-J.md), section 1, « Le réseau du poste, à demander la veille ».
+Derrière un proxy d'entreprise, la commande change, et un mot de passe ne s'écrit jamais après `--proxy` : voir [`docs/depannage.md`](docs/depannage.md), section 3.
 
 En cas d'échec, une ligne `KO` dit ce qui ne va pas, suivie de sa correction quand il y en a une. Les pannes probables et leur correction en une commande sont dans [`docs/depannage.md`](docs/depannage.md).
 

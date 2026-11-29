@@ -52,6 +52,8 @@ fi
 . "$RACINE/tests/tp-publication.sh"
 # shellcheck source=tests/t11-proxy.sh
 . "$RACINE/tests/t11-proxy.sh"
+# shellcheck source=tests/tl-reseau-lent.sh
+. "$RACINE/tests/tl-reseau-lent.sh"
 
 TESTS="${TESTS:-T10 T9 T1 T2 T3 T5 T6 TA TP T11}"
 DEBUT_CYCLE=$(date +%s)
@@ -60,7 +62,7 @@ MEDIA_INFO="non relevé"
 TESTS_CONNUS="T10 T9 T1 T2 T3 T5 T6 TA TP T11"
 # Hors du cycle, à lancer seuls après une publication : TESTS=TE tests/run-all.sh,
 # puis TESTS=T11P tests/run-all.sh
-TESTS_HORS_CYCLE="TE T11P"
+TESTS_HORS_CYCLE="TE T11P TL"
 
 demande() { [[ " $TESTS " == *" $1 "* ]]; }
 
@@ -168,7 +170,7 @@ derouler() {
         t10_qualite
     fi
 
-    if demande T9 || demande T1 || demande T2 || demande T3 || demande T5 || demande T6 || demande TA || demande TP || demande T11; then
+    if demande T9 || demande T1 || demande T2 || demande T3 || demande T5 || demande T6 || demande TA || demande TP || demande T11 || demande TL; then
         servir_demarrer
         echo "Arbre servi à la cible : commit de test $COMMIT_TEST (identique à HEAD : $ARBRE_PROPRE)"
     fi
@@ -235,6 +237,11 @@ derouler() {
     if demande TE; then
         remise_a_zero
         te_version_publiee
+    fi
+
+    if demande TL; then
+        remise_a_zero
+        tl_reseau_lent
     fi
 
     # T11P remet lui-même la cible à zéro, une fois sa commande trouvée.

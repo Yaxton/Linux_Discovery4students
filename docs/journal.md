@@ -212,3 +212,10 @@ Deux analystes, chacun suivi d'un vérificateur chargé de réfuter ses points :
 ### Ce que T11 ne prouve pas
 
 Le proxy du lab ne déchiffre que pour provoquer un refus, ne parle ni NTLM ni Kerberos, et ne filtre pas par catégorie. Un bilan vert ici ne dit rien du vrai proxy de l'entreprise. Le chemin qui ne dépend pas du réseau (mode hors ligne, image de VM) reste à écrire : lot P1.
+
+## 29 novembre 2026 : publication de la version 3, puis partage de connexion
+
+- **Version 3 publiée**, après trois cycles verts (93 contrôles) et les deux épreuves depuis l'adresse publique : la commande du README en accès direct (TE), et les deux lignes du dépannage derrière le proxy de lab (T11P). Une première série s'était arrêtée sur un faux positif de T11 : le rapport de tests publié par le cycle précédent, cloné sur la cible avec le dépôt, citait l'adresse du proxy de lab, et le test y voyait un réglage de proxy resté sur la machine.
+- **Le réseau du jour J sera le partage de connexion d'un téléphone**, pas celui de l'entreprise : le proxy devient un cas de secours. `docs/jour-J.md` est recentré : installer le système sans réseau (ni mises à jour, ni volume), n'activer le partage que pour la commande. Les questions sur le proxy sont rangées dans `docs/depannage.md`, section 3.
+- **Volume** : d'après le journal du proxy de lab, un bootstrap complet télécharge 67 Mo sur une installation minimale faite sans réseau, 61 Mo sur une installation minimale faite avec réseau, 25 Mo sur une installation complète.
+- **Réseau lent** : nouveau test TL, hors cycle (`TESTS=TL tests/run-all.sh`). La cible est bridée à 2 Mbit/s en réception, avec 200 ms de délai et 1 % de pertes ; le bootstrap, dépôt public en `https`, finit par un bilan vert en 5 min 52 s.

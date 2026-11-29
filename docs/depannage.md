@@ -50,7 +50,7 @@ En dernier recours, redémarre la VM et relance le bootstrap.
 
 ## 3. Proxy
 
-Sur un réseau d'entreprise, la VM ne sort souvent que par un proxy, et elle ne reprend pas celui de Windows : il faut le lui donner. Avec un proxy sans mot de passe, la commande du jour J devient ces deux lignes, tapées dans le même terminal :
+Sans objet si le poste passe par le partage de connexion d'un téléphone. Sur un réseau d'entreprise, la VM ne sort souvent que par un proxy, et elle ne reprend pas celui de Windows : il faut le lui donner. Avec un proxy sans mot de passe, la commande du jour J devient ces deux lignes, tapées dans le même terminal :
 
 ```sh
 export https_proxy=http://PROXY:PORT
@@ -81,7 +81,7 @@ Sans le `q` de `-qO-`, `wget` dit pourquoi, en anglais :
 
 Ces messages ont été relevés avec un proxy d'essai. Un vrai proxy peut écrire une autre phrase.
 
-Si tu avais débranché le câble virtuel pour l'installation, vérifie d'abord qu'il est rebranché (`docs/jour-J.md`, section 3, « Au redémarrage ») : sans lui, rien ne sort de la VM, proxy ou pas.
+Vérifie d'abord que le poste lui-même a Internet, en ouvrant un site dans son navigateur : sans cela, rien ne sort de la VM, proxy ou pas.
 
 ### Ce que le bootstrap affiche
 
@@ -107,7 +107,7 @@ Quand un contrôle du réseau échoue, une ligne `Cause probable :` peut suivre 
 
 **« le proxy interdit cette adresse. »**
 
-Le proxy répond, mais il refuse le miroir d'Ubuntu ou GitHub. Aucune commande de la VM ne corrige cela : demande au service informatique d'ouvrir les quatre adresses de `docs/jour-J.md`, section 1.
+Le proxy répond, mais il refuse le miroir d'Ubuntu ou GitHub. Aucune commande de la VM ne corrige cela : demande au service informatique d'ouvrir les quatre adresses de « Avant vendredi : les questions à poser », plus bas.
 
 **« le proxy déchiffre le HTTPS et son certificat n'est pas connu de cette machine (docs/depannage.md, section 3). »**
 
@@ -196,6 +196,51 @@ C'est un relais installé sur le poste. Sous VirtualBox, la VM ne le joint pas s
 
 Donne ensuite à la VM l'adresse `http://10.0.2.2:PORT`. Le dossier de VirtualBox peut être ailleurs sur le poste. Non essayé.
 
+### Avant vendredi : les questions à poser
+
+Ces questions ne servent que si le poste passe par le réseau de l'entreprise, et non par le partage de connexion d'un téléphone. La VM ne reprend pas le proxy de Windows : il faut le lui donner à la main, et la suite dépend de quatre réponses. Pose-les au service informatique avant vendredi.
+
+**a. Y a-t-il un proxy ? Quelle adresse, quel port ?**
+
+- Il te le faut sous la forme `http://nom:port`. À demander, ou à lire dans Windows : Paramètres, Réseau et Internet, Proxy.
+- Note aussi son adresse IP (sous Windows : `nslookup NOM_DU_PROXY`) : la VM peut ne pas savoir résoudre son nom.
+- Si Windows n'indique qu'un script de configuration, demande l'adresse réelle : la VM ne sait pas lire ce script.
+- Si Windows indique `localhost` ou `127.0.0.1` : voir le dernier cas de cette section.
+
+**b. Le proxy demande-t-il un identifiant, et de quel type ?**
+
+- Aucun identifiant.
+- Un nom et un mot de passe simples (méthode « Basic »).
+- La session Windows seule (méthodes NTLM ou Kerberos).
+
+**c. Le proxy déchiffre-t-il le HTTPS ?**
+
+- Dans le navigateur du poste, ouvre `https://github.com` et lis qui a émis le certificat du site (en général par un clic sur le cadenas : geste donné de mémoire).
+- Si l'émetteur est l'entreprise, la réponse est oui. Demande alors son certificat au format PEM, et un moyen de faire entrer ce fichier dans la VM.
+
+**d. Ces quatre adresses s'ouvrent-elles dans le navigateur du poste ?**
+
+```text
+http://archive.ubuntu.com/ubuntu/dists/resolute/InRelease
+http://security.ubuntu.com/ubuntu/dists/resolute-security/InRelease
+https://github.com/Yaxton/Linux_Discovery4students
+https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh
+```
+
+- Une adresse refusée ferme le chemin en ligne.
+- Quatre adresses ouvertes ne garantissent rien : le navigateur peut s'identifier avec la session Windows, ce que la VM ne sait pas faire.
+
+**Ce que chaque réponse implique pour vendredi**
+
+| Réponse | Vendredi |
+|---|---|
+| Pas de proxy | La commande de `docs/jour-J.md`, section 4, telle quelle |
+| Proxy sans identifiant | Installation sans réseau, puis les deux lignes du début de cette section |
+| Proxy avec mot de passe simple | Pareil, mais le mot de passe se donne dans un shell root : « Proxy avec mot de passe », plus haut. Jamais après `--proxy` |
+| Proxy qui déchiffre le HTTPS | En plus, le certificat de l'entreprise à installer dans la VM : « Le proxy déchiffre le HTTPS », plus haut. Non essayé, et rien n'est prévu pour faire entrer ce fichier dans la VM : prépare aussi la VM de `docs/jour-J.md`, section 9 |
+| Session Windows seule, ou une adresse refusée | Pas de chemin en ligne : `wget` et `apt` ne passent pas, et aucune commande de la VM n'y change rien. Il reste la VM préparée ailleurs (`docs/jour-J.md`, section 9), à préparer la veille |
+| Pas de réponse avant vendredi | Passe par le partage de connexion d'un téléphone. À défaut, prépare la veille la VM de `docs/jour-J.md`, section 9 |
+
 ## 4. Pas de réseau, ou pas de DNS
 
 **Symptôme** : « Miroir apt injoignable ».
@@ -209,7 +254,7 @@ ip -4 -brief addr
 ```
 
 - Une adresse `10.0.2.15` prouve que la carte de la VM est branchée.
-- Pas d'adresse `10.0.2.15` : la carte de la VM n'a pas de réseau. Si tu avais débranché le câble virtuel pour l'installation, rebranche-le (`docs/jour-J.md`, section 3, « Au redémarrage »).
+- Pas d'adresse `10.0.2.15` : la carte de la VM n'a pas de réseau. Dans VirtualBox, vérifie que la carte est en « NAT » et que son câble est branché (« Configuration », « Réseau », « Avancé » : libellés à vérifier sur place).
 - Elle est là et `ping` ou `getent` échouent : vérifie que le poste Windows a lui-même Internet, en ouvrant un site dans son navigateur. S'il l'a, le réseau de l'entreprise bloque la sortie directe de la VM : passe par le proxy (section 3). Ne force pas un DNS public, il serait bloqué lui aussi.
 - Avec un proxy, la VM n'a besoin de résoudre que le nom du proxy. S'il ne se résout pas, donne son adresse IP.
 - Le poste Windows résout les noms et pas la VM : VM éteinte, dans une invite de commandes Windows, tape la ligne ci-dessous.
@@ -225,7 +270,7 @@ ping -c 2 1.1.1.1
 getent hosts archive.ubuntu.com
 ```
 
-- Le `ping` échoue : la VM n'a pas de réseau. Vérifie dans l'hyperviseur que la carte est en NAT et que son câble virtuel est branché (si tu l'as débranché pour l'installation, rebranche-le), puis `sudo systemctl restart NetworkManager`.
+- Le `ping` échoue : la VM n'a pas de réseau. Vérifie d'abord que le poste lui-même a Internet (partage de connexion actif, un site s'ouvre dans son navigateur), puis dans l'hyperviseur que la carte est en NAT et que son câble virtuel est branché, puis `sudo systemctl restart NetworkManager`.
 - Le `ping` passe mais pas `getent` : le DNS ne répond pas. Impose un DNS public le temps de la journée, sauf derrière un proxy :
 
 ```sh

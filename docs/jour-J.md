@@ -5,7 +5,7 @@ Les écrans de l'installeur, la commande et le contrôle ont été déroulés à
 Deux choses manquent au lab, et n'ont donc pas pu être essayées :
 
 - **VirtualBox.** Ce qui est marqué « Sous VirtualBox » vient de son manuel et de son code, pas d'un essai.
-- **Un vrai proxy d'entreprise.** Les commandes « proxy » ont été essayées avec un petit proxy de lab seulement.
+- **Un vrai proxy d'entreprise.** Sans objet si le poste passe par le partage de connexion d'un téléphone, comme prévu. Les commandes « proxy » du dépannage ont été essayées avec un petit proxy de lab seulement.
 
 Durée à prévoir : environ 20 minutes. Les attentes mesurées sur le lab : une minute et demie pour démarrer sur l'ISO, 8 minutes d'installation avec du réseau (3 sans), moins d'une minute pour le bootstrap. Le reste, c'est toi : les écrans de l'installeur, la commande à taper, le contrôle. Sous VirtualBox, si une tortue verte s'affiche en bas de la fenêtre de la VM (section 2), tout sera plus long.
 
@@ -18,7 +18,7 @@ Durée à prévoir : environ 20 minutes. Les attentes mesurées sur le lab : une
 | Le mémo imprimé | `docs/memo-commandes.html`, une page A4, à ouvrir dans un navigateur puis imprimer |
 | Cette page et `docs/depannage.md` | imprimées ou sur ton téléphone : dans la VM, tu n'auras pas de navigateur pour les relire |
 | La commande du jour J | recopiée sur papier : elle se tape à la main dans la VM. Le copier-coller entre Windows et la VM ne marche pas sans les additions invité. Ne les installe pas, elles n'ont jamais été essayées ici |
-| Les réponses sur le réseau du poste | voir « Le réseau du poste » ci-dessous |
+| Un téléphone avec du forfait | pour le partage de connexion : environ 70 Mo, voir « Le réseau » ci-dessous |
 
 Vérifie l'ISO après l'avoir copiée. L'empreinte doit être `0cd5160f72ae6b7a26be7a29248b60cbd579b9e6aa8fbd274e95264da0ade43d`.
 
@@ -39,50 +39,17 @@ Pour VirtualBox sur un poste d'entreprise. Rien de cette liste ne se règle le v
 - **8 Go de mémoire, 20 Go de disque libres, poste branché sur le secteur.** À batterie faible, VirtualBox enregistre l'état des VM et les ferme.
 - **Si tu as accès au poste la veille**, vérifie que VirtualBox y démarre une VM.
 
-### Le réseau du poste, à demander la veille
+### Le réseau : le partage de connexion du téléphone
 
-Sur un réseau d'entreprise, Internet passe souvent par un proxy. La VM ne reprend pas le proxy de Windows : il faut le lui donner à la main, et la suite dépend de quatre réponses. Pose ces questions au service informatique avant vendredi.
+Le poste sera relié à Internet par le partage de connexion d'un téléphone. La VM passe par le poste (carte en NAT) : il n'y a rien à régler dans la VM.
 
-**a. Y a-t-il un proxy ? Quelle adresse, quel port ?**
+- **N'active le partage qu'après l'installation du système.** Sans réseau, l'installation dure 3 minutes et ne télécharge rien. Avec du réseau, l'installeur applique de lui-même toutes les mises à jour (256 paquets le jour de l'essai) : c'est long, et lourd pour un forfait mobile. Ce volume n'a pas été mesuré.
+- **Le bootstrap télécharge environ 70 Mo** : 67 Mo mesurés sur une installation minimale faite sans réseau, 25 Mo sur une installation complète. Active le partage juste avant de taper la commande.
+- **Sur une connexion lente, compte six minutes** au lieu d'une : c'est la durée du bootstrap mesurée sur le lab avec un réseau bridé à 2 Mbit/s, 200 ms de délai et 1 % de pertes. Il a fini par un bilan vert.
+- **Ensuite, plus besoin de réseau** : ni GameShell ni la chasse aux codes n'en ont besoin. Tu peux couper le partage après le bilan vert.
+- **Windows consomme aussi.** Déclare ce réseau comme « connexion limitée » dans Windows (Paramètres, Réseau et Internet, propriétés du réseau : chemin donné de mémoire), sinon ses propres mises à jour peuvent partir sur ton forfait.
 
-- Il te le faut sous la forme `http://nom:port`. À demander, ou à lire dans Windows : Paramètres, Réseau et Internet, Proxy.
-- Note aussi son adresse IP (sous Windows : `nslookup NOM_DU_PROXY`) : la VM peut ne pas savoir résoudre son nom.
-- Si Windows n'indique qu'un script de configuration, demande l'adresse réelle : la VM ne sait pas lire ce script.
-- Si Windows indique `localhost` ou `127.0.0.1` : voir `docs/depannage.md`, section 3, dernier cas.
-
-**b. Le proxy demande-t-il un identifiant, et de quel type ?**
-
-- Aucun identifiant.
-- Un nom et un mot de passe simples (méthode « Basic »).
-- La session Windows seule (méthodes NTLM ou Kerberos).
-
-**c. Le proxy déchiffre-t-il le HTTPS ?**
-
-- Dans le navigateur du poste, ouvre `https://github.com` et lis qui a émis le certificat du site (en général par un clic sur le cadenas : geste donné de mémoire).
-- Si l'émetteur est l'entreprise, la réponse est oui. Demande alors son certificat au format PEM, et un moyen de faire entrer ce fichier dans la VM.
-
-**d. Ces quatre adresses s'ouvrent-elles dans le navigateur du poste ?**
-
-```text
-http://archive.ubuntu.com/ubuntu/dists/resolute/InRelease
-http://security.ubuntu.com/ubuntu/dists/resolute-security/InRelease
-https://github.com/Yaxton/Linux_Discovery4students
-https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh
-```
-
-- Une adresse refusée ferme le chemin en ligne.
-- Quatre adresses ouvertes ne garantissent rien : le navigateur peut s'identifier avec la session Windows, ce que la VM ne sait pas faire.
-
-**Ce que chaque réponse implique pour vendredi**
-
-| Réponse | Vendredi |
-|---|---|
-| Pas de proxy | La commande de la section 4, telle quelle |
-| Proxy sans identifiant | Installation sans réseau, câble virtuel débranché (sections 2 et 3). Puis les deux lignes de la section 4, « Derrière un proxy » |
-| Proxy avec mot de passe simple | Pareil, mais le mot de passe se donne dans un shell root : `docs/depannage.md`, section 3. Jamais après `--proxy` |
-| Proxy qui déchiffre le HTTPS | En plus, le certificat de l'entreprise à installer dans la VM : `docs/depannage.md`, section 3. Non essayé, et rien n'est prévu pour faire entrer ce fichier dans la VM : prépare aussi la section 9 |
-| Session Windows seule, ou une adresse refusée | Pas de chemin en ligne : `wget` et `apt` ne passent pas, et aucune commande de la VM n'y change rien. Il reste la section 9, à préparer la veille |
-| Pas de réponse avant vendredi | Prépare la section 9 la veille, par précaution : le vendredi matin, il est trop tard pour elle |
+Si tu devais finalement passer par le réseau de l'entreprise, il y aura sûrement un proxy : les questions à poser avant vendredi et les commandes sont dans `docs/depannage.md`, section 3.
 
 ## 2. Créer la VM
 
@@ -99,13 +66,11 @@ Les valeurs sont celles du lab. Ce que cette section dit de VirtualBox vient de 
 - **Pas d'EFI.** Laisse décochée la case « Use EFI » (VirtualBox 7.2) ou « Enable EFI (special OSes only) » (7.0 et 7.1) : les essais ont été faits en BIOS.
 - **Une carte réseau en NAT.** Sous VirtualBox, laisse « NAT », le choix par défaut. Pas « Réseau NAT » ni « Accès par pont ».
 
-### S'il y a un proxy sur ce réseau
+### Installer sans réseau
 
-Débranche le câble virtuel de la VM avant de la démarrer sur l'ISO. Sous VirtualBox : « Configuration », « Réseau », « Carte 1 », « Avancé », décoche « Câble branché » (libellés à vérifier sur place).
+Laisse le partage de connexion du téléphone coupé pendant toute l'installation du système (section 3) : le poste n'a alors pas Internet, la VM non plus, et l'installeur fait l'installation « sans réseau », la mieux connue du lab. Tu l'activeras à la section 4.
 
-Pourquoi : l'installeur ne sait pas passer par un proxy. Sans câble, il fait l'installation « sans réseau », la mieux connue du lab.
-
-Non essayé dans le lab : ni l'installeur sur un réseau à proxy, ni ce geste de VirtualBox.
+Si le poste a quand même Internet à ce moment-là, choisis à l'étape 5 « Je ne souhaite pas me connecter à internet pour l'instant ». Non essayé : il n'est pas sûr que ce choix empêche tout téléchargement quand le réseau est là.
 
 ### Si la VM refuse de démarrer, ou tourne au ralenti
 
@@ -135,7 +100,7 @@ Démarre la VM sur l'ISO.
 | 2 | Bureau | **L'installeur ne se lance pas tout seul.** Double-clique sur l'icône « Install Xubuntu 26.04.1 LTS », à gauche de l'écran |
 | 3 | « Choose your language » | Fais défiler la liste, clique sur « Français », puis « Suivant » |
 | 4 | « Disposition du clavier » | « Français » est déjà choisi, variante « Français (variante) ». « Suivant » |
-| 5 | « Connexion Internet » | « Utiliser une connexion câblée », puis « Suivant ». Sans réseau, ou derrière un proxy : « Je ne souhaite pas me connecter à internet pour l'instant » |
+| 5 | « Connexion Internet » | « Je ne souhaite pas me connecter à internet pour l'instant », puis « Suivant ». Si tu veux quand même les mises à jour pendant l'installation : « Utiliser une connexion câblée » |
 | 6 | « Mise à jour disponible » (seulement avec du réseau) | Clique sur **« Ignorer »**, en bas à droite. Ne mets pas l'installeur à jour |
 | 7 | « Type d'installation » | « Installation interactive », puis « Suivant » |
 | 8 | « Applications et mises à jour » | **Choisis « Xubuntu Minimal ».** Attention : c'est « Xubuntu Desktop » qui est coché par défaut. Si tu l'as laissé, ne recommence pas : l'installation complète est plus longue et plus lourde (11 Go), mais le bootstrap y a été testé aussi. Puis « Suivant » |
@@ -148,14 +113,14 @@ Démarre la VM sur l'ISO.
 | 15 | Diaporama « Installation du système... » | Attends : 8 minutes mesurées avec du réseau, 3 minutes sans. Si l'écran devient noir, c'est la mise en veille de l'écran : bouge la souris |
 | 16 | « Installation terminée » | « Redémarrer maintenant » |
 | 17 | « Please remove the installation medium, then press ENTER » | Sous VirtualBox : appuie seulement sur Entrée, le disque est retiré tout seul (sinon, voir « Au redémarrage »). Autre hyperviseur : retire d'abord l'ISO du lecteur virtuel |
-| 18 | Écran de connexion | Ouvre ta session. Si tu avais débranché le câble virtuel (proxy), rebranche-le maintenant : voir « Au redémarrage », juste après ce tableau |
+| 18 | Écran de connexion | Ouvre ta session |
 
 Avec du réseau, l'installeur applique de lui-même les mises à jour et installe les paquets de langue. Sans réseau, le bureau reste en partie en anglais jusqu'au bootstrap. Les deux cas ont été testés.
 
 ### Au redémarrage
 
 - **Sous VirtualBox, le menu noir « Try or Install Xubuntu » revient** à la place de l'écran de connexion : le disque est resté dans le lecteur. Menu « Périphériques », « Lecteurs optiques », « Remove Disk From Virtual Drive » (libellé resté en anglais ; accepte « Éjection forcée » si elle est proposée). Puis menu « Machine », « Redémarrage ». L'installation n'est pas perdue.
-- **Si tu avais débranché le câble virtuel (proxy)** : l'étape 6 n'est pas apparue, l'installation a duré 3 minutes, le bureau est en partie en anglais jusqu'au bootstrap. Après l'étape 18, rebranche le câble : menu « Périphériques », « Réseau », « Connecter la carte réseau » (libellé à vérifier sur place). La commande de la section 4 a besoin du réseau.
+- **Après une installation sans réseau** : l'étape 6 n'est pas apparue, l'installation a duré 3 minutes, le bureau est en partie en anglais jusqu'au bootstrap. C'est normal.
 
 ### Sous VirtualBox : un instantané avant la commande
 
@@ -171,7 +136,7 @@ Non essayé : le lab n'a pas VirtualBox.
 
 Sous VirtualBox, si le poste s'est mis en veille ou si la VM a été mise en pause depuis son démarrage : son horloge a pris du retard, et quelques minutes suffisent à faire échouer le bootstrap à son étape 3 (« Index des paquets »). Avant de taper la commande, éteins complètement la VM (dans un terminal : `sudo poweroff`), puis démarre-la de nouveau. Un simple redémarrage ne garantit pas qu'elle relise l'heure du poste.
 
-S'il y a un proxy sur ce réseau : vérifie d'abord que le câble virtuel est rebranché (section 3, « Au redémarrage »). La commande à taper n'est pas celle qui suit : va à « Derrière un proxy », plus bas.
+Active maintenant le partage de connexion du téléphone et relie le poste à ce réseau : la commande télécharge environ 70 Mo. Vérifie d'abord que le poste a Internet, en ouvrant un site dans son navigateur.
 
 Ouvre un terminal avec Ctrl+Alt+T (ou par le menu en haut à gauche, « Émulateur de terminal ») et tape la commande, en remplaçant le prénom :
 
@@ -193,31 +158,16 @@ sudo bash b.sh --prenom Alex
 
 ### Derrière un proxy
 
-La VM ne reprend pas le proxy du poste, et le réglage « Proxy » des préférences de VirtualBox ne sert pas à cela. Il faut donner le proxy deux fois : à `wget`, puis au bootstrap.
-
-Proxy sans mot de passe, deux lignes dans le même terminal :
-
-```sh
-export https_proxy=http://PROXY:PORT
-wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh | sudo bash -s -- --proxy http://PROXY:PORT --prenom Alex
-```
-
-- `PROXY` est le nom du proxy ou son adresse IP. Toujours `http://`, jamais `https://`.
-- Le bootstrap confirme dans ses premières lignes : `Proxy : http://PROXY:PORT (option --proxy)`.
-- Essayé avec un proxy de lab, pas avec celui d'une entreprise.
-
-Proxy avec mot de passe : **ne l'écris jamais après `--proxy`**. `sudo` recopie la commande dans le journal du système, que le stagiaire peut lire. La marche à suivre tient en cinq lignes dans un shell root : `docs/depannage.md`, section 3.
-
-Proxy qui déchiffre le HTTPS, ou qui n'accepte que la session Windows : même section 3.
+Sans objet avec le partage de connexion. Sur le réseau d'une entreprise, la commande change, et un mot de passe de proxy ne s'écrit jamais après `--proxy` : tout est dans `docs/depannage.md`, section 3.
 
 ### Ce que tu dois voir
 
 Le script affiche huit étapes numérotées, puis un bilan. Sur le lab, il met moins d'une minute.
 
 - `BILAN : OK` : la machine est prête.
-- Une ligne `KO` suivie d'une ligne `->` : la ligne `->` donne la correction. Corrige, puis relance la même commande. Derrière un proxy, une ligne `Cause probable :` peut suivre : `docs/depannage.md`, section 3, dit quoi faire pour chacune.
+- Une ligne `KO` suivie d'une ligne `->` : la ligne `->` donne la correction. Corrige, puis relance la même commande. Une ligne `Cause probable :` peut suivre : voir `docs/depannage.md`, section 3.
 - `BILAN : KO` à la fin : les lignes `KO` du bilan nomment ce qui manque. Relance la même commande, elle remet en place ce qui manque. Voir `docs/depannage.md`, section 9.
-- Rien ne s'affiche après ton mot de passe, pas même la ligne « Journée découverte Linux ». Si l'invite revient : `wget` n'a rien téléchargé, relance sans le `q` de `-qO-` pour lire son erreur. Si l'invite ne revient pas au bout de 30 secondes : Ctrl+C. Le réseau ne répond pas à `wget`, souvent à cause d'un proxy : voir `docs/depannage.md`, section 3.
+- Rien ne s'affiche après ton mot de passe, pas même la ligne « Journée découverte Linux ». Si l'invite revient : `wget` n'a rien téléchargé, relance sans le `q` de `-qO-` pour lire son erreur. Si l'invite ne revient pas au bout de 30 secondes : Ctrl+C. Le réseau ne répond pas à `wget` : vérifie que le poste a Internet (partage de connexion actif, un site s'ouvre dans son navigateur). Sur un réseau d'entreprise, c'est souvent un proxy : `docs/depannage.md`, section 3.
 
 ## 5. Contrôle visuel de deux minutes
 
@@ -286,7 +236,7 @@ sudo less /var/log/decouverte-bootstrap.log
 
 ## 9. Plan B : apporter la VM déjà prête
 
-Pour le cas où le réseau du poste ferme le chemin en ligne (section 1). Ce plan vient du manuel de VirtualBox : **il n'a pas été essayé dans le lab.**
+Pour le cas où il n'y aurait pas de réseau du tout le jour J. Ce plan vient du manuel de VirtualBox : **il n'a pas été essayé dans le lab.**
 
 1. Sur un autre PC, qui a VirtualBox et un accès direct à Internet, fais toute la procédure la veille (sections 2 à 5). Le prénom est celui que tu donnes à la commande ce jour-là.
 2. Éteins la VM. Menu « Fichier », « Exporter un appareil virtuel... » : tu obtiens un seul fichier `.ova` de plusieurs gigaoctets.
