@@ -15,4 +15,6 @@
     Bravo ! Appelle ton tuteur et montre-lui cet écran.
     Il va te donner le grade d'administrateur pour la suite de la journée,
     avec la commande : sudo decouverte-admin promouvoir
+    Ensuite, ton premier serveur web t'attend. La marche à suivre se lit
+    avec la commande : less /srv/site/LISEZ-MOI.txt
 

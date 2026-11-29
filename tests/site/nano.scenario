@@ -1,0 +1,20 @@
+# La page modifiée comme le dit la fiche : nano dans un vrai terminal, une
+# ligne ajoutée en haut du fichier, Ctrl+O puis Entrée, Ctrl+X.
+jusqu'a 20 \$ $
+taper cd
+jusqu'a 10 \$ $
+taper cd site
+jusqu'a 10 \$ $
+taper nano index.html
+attendre 2
+ecrire <p>Ligne ajoutée avec nano par le test T7.</p>
+touche retour
+attendre 1
+touche ctrl-o
+attendre 1
+touche retour
+attendre 1
+touche ctrl-x
+jusqu'a 10 \$ $
+taper exit
+attendre 1

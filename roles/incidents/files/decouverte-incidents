@@ -1,0 +1,237 @@
+#!/usr/bin/env bash
+# decouverte-incidents : pannes simulées sur le site web du stagiaire, et
+# remise en état. Réservé à root, appelé par decouverte-admin.
+#
+#   incident 1   arrête nginx : le site ne répond plus
+#   incident 2   retire les droits de la page : erreur 403
+#   reparer      remet le site en état nominal, quel que soit l'état de départ
+#
+# Chaque incident dépose un faux ticket client dans le dossier tickets du
+# stagiaire. Tout ce qui touche à ses dossiers (page, raccourci, tickets) est
+# fait sous son identité, par site-stagiaire.sh : root n'y écrit rien et n'y
+# change aucun droit. Root ne touche qu'au service nginx.
+set -Eeuo pipefail
+umask 022
+# Rien ici ne sort de la machine. L'adresse d'un proxy peut porter un mot de
+# passe : elle ne doit pas passer aux processus lancés au nom du stagiaire.
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY
+
+LIB=/usr/local/lib/decouverte
+ADRESSE=http://localhost
+COMPTE=stagiaire
+if [[ -r /etc/decouverte/decouverte.conf ]]; then
+    # shellcheck source=/dev/null
+    . /etc/decouverte/decouverte.conf
+fi
+
+usage() {
+    cat >&2 <<'EOF'
+Usage : decouverte-incidents incident 1 | incident 2 | reparer   (réservé à root)
+EOF
+}
+
+# Code de la réponse du site : 200 quand tout va bien, 403 quand la page est
+# interdite, 000 quand personne ne répond.
+code_http() {
+    curl -s -o /dev/null --noproxy '*' --max-time 5 -w '%{http_code}' "$ADRESSE/" || true
+}
+
+# au_nom_du_stagiaire ACTION [ARGUMENT] : lance site-stagiaire.sh sous son identité.
+au_nom_du_stagiaire() {
+    runuser -u "$COMPTE" -- bash "$LIB/site-stagiaire.sh" "$@"
+}
+
+exiger_le_site() {
+    if [[ ! -x /usr/local/sbin/decouverte-site || ! -r $LIB/site-stagiaire.sh ]] \
+        || ! systemctl cat nginx.service >/dev/null 2>&1; then
+        echo "KO  Le site web n'est pas installé sur cette machine : relance le bootstrap." >&2
+        exit 1
+    fi
+    if ! id "$COMPTE" >/dev/null 2>&1; then
+        echo "KO  Le compte $COMPTE n'existe pas sur cette machine : relance le bootstrap." >&2
+        exit 1
+    fi
+}
+
+commande_incident() {
+    local numero="$1" code attendu
+    code=$(code_http)
+    if [[ $code != 200 ]]; then
+        echo "KO  Incident $numero non lancé : le site ne marche pas en ce moment"
+        echo "    ($ADRESSE répond avec le code $code au lieu de 200)."
+        echo "    Un incident se lance sur un site en état. Remets-le d'abord en état :"
+        echo "        sudo decouverte-admin reparer"
+        return 1
+    fi
+    # Le site répond, mais pas par son service : un nginx lancé à la main
+    # (« sudo nginx ») tient le port 80. Aucune panne ne prendrait.
+    if ! systemctl is-active --quiet nginx.service; then
+        echo "KO  Incident $numero non lancé : le site répond, mais le service nginx"
+        echo "    n'est pas démarré. Un serveur a sans doute été lancé à la main."
+        echo "    Un incident se lance sur un site en état. Remets-le d'abord en état :"
+        echo "        sudo decouverte-admin reparer"
+        return 1
+    fi
+    # Le ticket d'abord : sans lui, le stagiaire aurait une panne sans énoncé.
+    if ! au_nom_du_stagiaire ticket "$numero" >/dev/null; then
+        echo "KO  Incident $numero non lancé : le ticket n'a pas pu être déposé chez $COMPTE."
+        return 1
+    fi
+    case "$numero" in
+        1)
+            systemctl stop nginx.service
+            attendu=000
+            ;;
+        2)
+            if ! au_nom_du_stagiaire page-sans-droits >/dev/null; then
+                echo "KO  Incident 2 non lancé : la page du site n'est pas un fichier du stagiaire."
+                echo "    Remets le site en état, puis relance l'incident :"
+                echo "        sudo decouverte-admin reparer"
+                return 1
+            fi
+            attendu=403
+            ;;
+    esac
+    code=$(code_http)
+    if [[ $code != "$attendu" ]]; then
+        echo "KO  Incident $numero : la panne n'a pas pris."
+        echo "    $ADRESSE répond avec le code $code, au lieu de $attendu."
+        echo "    Pour repartir d'un site en état : sudo decouverte-admin reparer"
+        return 1
+    fi
+    # Ce message s'affiche souvent dans le terminal du stagiaire : il ne dit
+    # ni la panne ni sa solution.
+    echo "OK  Incident $numero lancé. Le ticket du client est chez le stagiaire."
+    echo "    Dis-lui de taper :"
+    echo "        cd"
+    echo "        less tickets/ticket-$numero.txt"
+    echo "    Ni la panne ni sa solution ne sont écrites ici : il lit cet écran."
+    echo "    Tu les trouves dans docs/jour-J.md (solution aussi en bas du ticket)."
+    echo "    S'il reste bloqué, la commande qui remet le site en état y est aussi."
+}
+
+# Vrai si un nginx tourne sans que son service soit démarré : il a été lancé à
+# la main (« sudo nginx »). Il tient alors le port 80, le service ne peut plus
+# démarrer et l'arrêt du service ne l'arrête pas. Seuls les processus de root
+# comptent : un programme du stagiaire qui porterait ce nom n'est pas visé.
+nginx_hors_service() {
+    ! systemctl is-active --quiet nginx.service && pgrep -u root -x nginx >/dev/null
+}
+
+# Arrête ce nginx : demande polie au processus maître, qui emmène ses
+# processus de travail ; puis arrêt forcé de ce qui resterait.
+arreter_nginx_hors_service() {
+    pkill -QUIT -u root -x nginx || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        if ! pgrep -u root,www-data -x nginx >/dev/null; then
+            break
+        fi
+        sleep 0.5
+    done
+    if pgrep -u root,www-data -x nginx >/dev/null; then
+        pkill -KILL -u root,www-data -x nginx || true
+        sleep 0.5
+    fi
+    rm -f /run/nginx.pid
+    systemctl reset-failed nginx.service 2>/dev/null || true
+}
+
+commande_reparer() {
+    local sortie ligne code actif=oui au_demarrage=oui faits=()
+    # Le contenu du site et les dossiers du stagiaire, sous son identité.
+    if ! sortie=$(/usr/local/sbin/decouverte-site reparer); then
+        echo "KO  Le contenu du site n'a pas pu être remis en état (message ci-dessus)."
+        return 1
+    fi
+    while IFS= read -r ligne; do
+        if [[ $ligne == "FAIT "* ]]; then
+            faits+=("${ligne#FAIT }")
+        fi
+    done <<<"$sortie"
+
+    # Le service : activé au démarrage, et démarré. Un nginx lancé à la main
+    # est d'abord arrêté, sinon le service ne pourrait pas prendre le port 80.
+    if nginx_hors_service; then
+        arreter_nginx_hors_service
+        faits+=("un nginx lancé à la main, hors de son service, a été arrêté")
+    fi
+    if ! systemctl is-enabled --quiet nginx.service 2>/dev/null; then
+        if systemctl enable nginx.service >/dev/null 2>&1; then
+            faits+=("nginx activé : il se lancera à chaque démarrage de la machine")
+        fi
+    fi
+    if ! systemctl is-active --quiet nginx.service; then
+        if systemctl start nginx.service; then
+            faits+=("nginx démarré par son service : il était arrêté")
+        fi
+    fi
+    code=$(code_http)
+    if [[ $code != 200 ]]; then
+        # Dernier recours : un serveur qui tourne mais ne répond pas comme il faut.
+        if systemctl restart nginx.service; then
+            faits+=("nginx relancé")
+        fi
+        code=$(code_http)
+    fi
+
+    # État nominal : le site répond, par son service, qui repartira au
+    # prochain démarrage de la machine. Une page qui s'affiche ne suffit pas.
+    systemctl is-active --quiet nginx.service || actif=non
+    systemctl is-enabled --quiet nginx.service 2>/dev/null || au_demarrage=non
+    if [[ $code != 200 || $actif != oui || $au_demarrage != oui ]]; then
+        echo "KO  Le site n'est pas revenu à son état normal :"
+        if [[ $code != 200 ]]; then
+            echo "    - $ADRESSE répond avec le code $code, au lieu de 200"
+        fi
+        if [[ $actif != oui ]]; then
+            echo "    - le service nginx n'est pas démarré"
+        fi
+        if [[ $au_demarrage != oui ]]; then
+            echo "    - le service nginx ne se lancera pas au démarrage de la machine"
+        fi
+        echo "    Regarde l'état du serveur :   systemctl status nginx"
+        echo "    Sa configuration a peut-être été modifiée : la commande du bootstrap"
+        echo "    la remet en place, sans toucher à la page du stagiaire."
+        echo "    Tape ensuite de nouveau : sudo decouverte-admin reparer"
+        if ((${#faits[@]} > 0)); then
+            echo "    Ce qui a tout de même été fait :"
+            printf '    - %s\n' "${faits[@]}"
+        fi
+        return 1
+    fi
+    if ((${#faits[@]} == 0)); then
+        echo "OK  Rien à réparer : le site est en état ($ADRESSE répond, code 200)."
+        return 0
+    fi
+    echo "OK  Site remis en état ($ADRESSE répond, code 200). Ce qui a été fait :"
+    printf '    - %s\n' "${faits[@]}"
+}
+
+principal() {
+    if ((EUID != 0)); then
+        echo "decouverte-incidents est réservé à root." >&2
+        exit 2
+    fi
+    # Un dossier où le stagiaire a le droit de se trouver.
+    cd /
+    case "${1:-}" in
+        incident)
+            if [[ ! ${2:-} =~ ^[12]$ ]]; then
+                usage
+                exit 2
+            fi
+            exiger_le_site
+            commande_incident "$2"
+            ;;
+        reparer)
+            exiger_le_site
+            commande_reparer
+            ;;
+        *)
+            usage
+            exit 2
+            ;;
+    esac
+}
+
+principal "$@"

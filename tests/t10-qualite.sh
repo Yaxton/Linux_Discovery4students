@@ -47,18 +47,39 @@ controler_niveaux() {
     ((nb_ko == 0))
 }
 
+# Textes de la deuxième partie lus par le stagiaire dans un terminal : la fiche
+# du site web et les tickets des incidents. 79 colonnes au plus, et chaque
+# ticket donne sa solution en commandes à recopier (lignes en retrait de quatre
+# espaces après la ligne « Solution »), que le test T7 tape telles quelles.
+controler_textes_du_site() {
+    local fichier nb_ko=0 commandes
+    echo "--- fiche du site web et tickets des incidents"
+    for fichier in "$RACINE/roles/site_web/files/LISEZ-MOI.txt" "$RACINE"/roles/incidents/files/tickets/ticket-*.txt; do
+        if LC_ALL=C.UTF-8 grep -nE '^.{80,}$' "$fichier"; then
+            echo "${fichier#"$RACINE"/} : ligne(s) de plus de 79 colonnes"
+            nb_ko=1
+        fi
+    done
+    for fichier in "$RACINE"/roles/incidents/files/tickets/ticket-*.txt; do
+        commandes=$(awk 'vu && /^    [^ ]/ { n++ } /^ Solution[[:space:]]*$/ { vu = 1 } END { print n + 0 }' "$fichier")
+        echo "${fichier#"$RACINE"/} : $commandes commande(s) dans la solution"
+        if ((commandes < 1)); then
+            nb_ko=1
+        fi
+    done
+    commandes=$(grep -cE '^    [^ ]' "$RACINE/roles/site_web/files/LISEZ-MOI.txt" || true)
+    echo "roles/site_web/files/LISEZ-MOI.txt : $commandes commande(s) à taper"
+    ((nb_ko == 0 && commandes >= 5))
+}
+
 # Règle du projet : ni tiret cadratin ni flèche Unicode dans les textes et la documentation.
 controler_typographie() {
     local trouves
     echo "--- typographie"
-    # Tiret cadratin, flèches simples puis doubles : écrits en octets, pour que
-    # ce fichier ne contienne pas lui-même les caractères interdits.
+    # Tiret cadratin, flèches simples puis doubles : la liste est dans lib.sh
+    # (TYPO_GREP), écrite en octets, et sert aussi au rapport de chaque cycle.
     trouves=$(git -C "$RACINE" ls-files -co --exclude-standard | grep -vE '^(third_party/|SPEC\.md$|CLAUDE\.md$)' \
-        | (cd "$RACINE" && LC_ALL=C xargs -d '\n' grep -n -I -F \
-            -e "$(printf '\342\200\224')" \
-            -e "$(printf '\342\206\220')" -e "$(printf '\342\206\221')" -e "$(printf '\342\206\222')" \
-            -e "$(printf '\342\206\223')" -e "$(printf '\342\206\224')" \
-            -e "$(printf '\342\207\220')" -e "$(printf '\342\207\222')" -e "$(printf '\342\207\224')" 2>/dev/null) || true)
+        | (cd "$RACINE" && LC_ALL=C xargs -d '\n' grep -n -I -F "${TYPO_GREP[@]}" 2>/dev/null) || true)
     if [[ -n $trouves ]]; then
         printf '%s\n' "$trouves"
         return 1
@@ -130,6 +151,11 @@ t10_qualite() {
         resultat T10 OK "mémo : les trois formes sont à jour avec leur source, lignes de 79 caractères au plus"
     else
         resultat T10 KO "mémo : fichiers générés pas à jour ou lignes trop longues (voir T10.txt)"
+    fi
+    if controler_textes_du_site >>"$sortie" 2>&1; then
+        resultat T10 OK "fiche du site web et tickets : lignes de 79 colonnes au plus, chaque ticket donne sa solution en commandes"
+    else
+        resultat T10 KO "fiche du site web ou tickets : ligne trop longue, ou ticket sans solution (voir T10.txt)"
     fi
     if controler_typographie >>"$sortie" 2>&1; then
         resultat T10 OK "typographie : ni tiret cadratin ni flèche Unicode dans les textes"

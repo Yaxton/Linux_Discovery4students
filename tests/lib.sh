@@ -170,13 +170,49 @@ retablir_internet() {
 
 # --- Rapport ------------------------------------------------------------------
 
-# Retire des sorties ce qui décrit le lab : adresses privées, nom de la cible.
+# Caractères que la règle de typographie du projet interdit, chacun suivi de
+# ce qui le remplace dans une sortie réelle recopiée dans le rapport : tiret
+# cadratin, puis flèches simples et doubles. Ils sont écrits en octets, pour
+# que ce fichier ne les contienne pas lui-même.
+TYPO_INTERDITE=(
+    "$(printf '\342\200\224')" "-"
+    "$(printf '\342\206\220')" "<-"
+    "$(printf '\342\206\221')" "^"
+    "$(printf '\342\206\222')" "->"
+    "$(printf '\342\206\223')" "v"
+    "$(printf '\342\206\224')" "<->"
+    "$(printf '\342\207\220')" "<="
+    "$(printf '\342\207\222')" "=>"
+    "$(printf '\342\207\224')" "<=>"
+)
+# Les mêmes, en options de « grep -F » (recherche) et de « sed » (remplacement).
+TYPO_GREP=()
+TYPO_SED=()
+for ((rang_typo = 0; rang_typo < ${#TYPO_INTERDITE[@]}; rang_typo += 2)); do
+    TYPO_GREP+=(-e "${TYPO_INTERDITE[rang_typo]}")
+    TYPO_SED+=(-e "s/${TYPO_INTERDITE[rang_typo]}/${TYPO_INTERDITE[rang_typo + 1]}/g")
+done
+unset rang_typo
+
+# typographie_interdite FICHIER... : affiche, avec leur numéro, les lignes qui
+# portent un caractère interdit. Vrai s'il y en a au moins une.
+typographie_interdite() {
+    LC_ALL=C grep -n -I -F "${TYPO_GREP[@]}" -- "$@"
+}
+
+# Retire des sorties ce qui décrit le lab (adresses privées, nom de la cible)
+# et ce que la règle de typographie interdit dans un fichier du dépôt : une
+# commande du système peut afficher une flèche (« Created symlink ... »).
 NOM_CIBLE=""
 assainir() {
     if [[ -z $NOM_CIBLE ]]; then
         NOM_CIBLE=$(cible hostname 2>/dev/null || echo cible-inconnue)
     fi
+    # Lignes du journal système (« date heure MACHINE programme[numéro]: ... »,
+    # affichées par systemctl status) : le nom de la machine devient « cible ».
     sed -E \
+        "${TYPO_SED[@]}" \
+        -e 's/^([[:alpha:]éû]+\.? +[0-9]{1,2} [0-9]{2}:[0-9]{2}:[0-9]{2}) [^ ]+ ([^ ]+(\[[0-9]+\])?:)/\1 cible \2/' \
         -e "s/@$NOM_CIBLE\b/@cible/g" \
         -e "s/\b$CIBLE\b/<cible>/g" \
         -e 's/\b192\.168\.[0-9]{1,3}\.[0-9]{1,3}\b/<adresse du lab>/g' \

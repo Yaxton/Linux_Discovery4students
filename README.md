@@ -1,6 +1,6 @@
 # Journée découverte Linux pour un stagiaire de 3e
 
-Ce dépôt prépare en une seule commande une machine virtuelle Linux pour la journée d'un stagiaire de 3e : un jeu pour apprendre le terminal le matin, une chasse aux codes en autonomie l'après-midi, un mémo des commandes.
+Ce dépôt prépare en une seule commande une machine virtuelle Linux pour la journée d'un stagiaire de 3e : un jeu pour apprendre le terminal le matin, une chasse aux codes en autonomie l'après-midi, puis son premier serveur web à mettre en ligne et à dépanner, et un mémo des commandes.
 
 Le jour J, personne ne peut déboguer. Tout ce qui est décrit ici a donc été exécuté sur une machine identique, depuis un état propre, par une boucle de test automatique. Les sorties réelles sont dans [`docs/rapport-tests.md`](docs/rapport-tests.md), avec la liste de ce qui reste à valider à la main.
 
@@ -10,9 +10,10 @@ Le jour J, personne ne peut déboguer. Tout ce qui est décrit ici a donc été 
 |---|---|---|
 | Matin | GameShell, un jeu en français qui apprend les commandes de base (44 missions) | `gameshell` |
 | Après-midi | Chasse aux codes : 8 missions, une notion par mission, trois indices par mission | `mission`, `indice`, `valider`, `progression` |
+| Ensuite, avec le grade d'administrateur | « Ton premier serveur web » : démarrer nginx, voir sa page dans un navigateur, la modifier, lire le journal des visites, puis réparer deux pannes annoncées par le ticket d'un faux client | `less /srv/site/LISEZ-MOI.txt` |
 | Toute la journée | Mémo des commandes, raccourcis, touches du clavier AZERTY | `aide` |
 
-À l'ouverture d'un terminal, un message d'accueil rappelle ces commandes.
+À l'ouverture d'un terminal, un message d'accueil rappelle `aide`, `gameshell` et `mission`. La commande de la fiche du serveur web est donnée par le diplôme, à la fin de la chasse.
 
 ## Machine virtuelle attendue
 
@@ -52,8 +53,8 @@ En cas d'échec, une ligne `KO` dit ce qui ne va pas, suivie de sa correction qu
 
 | Mesure | Durée | Objectif |
 |---|---|---|
-| Bootstrap en ligne sur machine propre | 39 à 45 s | moins de 5 min |
-| Second passage (rien à faire) | 19 à 21 s | |
+| Bootstrap en ligne sur machine propre | environ 1 min | moins de 5 min |
+| Second passage (rien à faire) | environ 30 s | |
 
 Ces durées sont celles du lab de test, sur une connexion rapide. Le bootstrap télécharge des paquets : compter davantage sur une connexion lente.
 
@@ -65,6 +66,9 @@ sudo decouverte-admin etat          # où en est le stagiaire : missions, indice
 sudo decouverte-admin reset         # remet la chasse aux codes à zéro, avec de nouveaux codes
 sudo decouverte-admin promouvoir    # donne au stagiaire le grade d'administrateur (groupe sudo)
 sudo decouverte-admin retrograder   # lui retire ce grade
+sudo decouverte-admin incident 1    # panne sur son site web : le serveur s'arrête, un ticket l'attend
+sudo decouverte-admin incident 2    # autre panne : la page perd ses droits (erreur 403), second ticket
+sudo decouverte-admin reparer       # remet son site web en état, quel que soit l'état de départ
 sudo decouverte-admin clavier       # règle le clavier en français (AZERTY), puis fait choisir de nouveau ton mot de passe
 ```
 
@@ -87,7 +91,7 @@ Ajouter une mission revient à ajouter un dossier dans `ctf/niveaux/` : le moteu
 
 ## Tester
 
-La boucle de test part d'une VM cible remise à son état propre, lance le bootstrap comme le jour J, puis joue le rôle du stagiaire : elle résout les 8 missions avec les seules commandes des indices, cherche les codes dans tout ce que le stagiaire peut lire, redémarre la machine, joue GameShell.
+La boucle de test part d'une VM cible remise à son état propre, lance le bootstrap comme le jour J, puis joue le rôle du stagiaire : elle résout les 8 missions avec les seules commandes des indices, cherche les codes dans tout ce que le stagiaire peut lire, redémarre la machine, joue GameShell, puis suit la fiche du serveur web et répare chaque panne avec les seules commandes des tickets.
 
 ```sh
 cp .env.lab.exemple .env.lab     # puis adapter au lab

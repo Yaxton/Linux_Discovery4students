@@ -219,3 +219,60 @@ Le proxy du lab ne déchiffre que pour provoquer un refus, ne parle ni NTLM ni K
 - **Le réseau du jour J sera le partage de connexion d'un téléphone**, pas celui de l'entreprise : le proxy devient un cas de secours. `docs/jour-J.md` est recentré : installer le système sans réseau (ni mises à jour, ni volume), n'activer le partage que pour la commande. Les questions sur le proxy sont rangées dans `docs/depannage.md`, section 3.
 - **Volume** : d'après le journal du proxy de lab, un bootstrap complet télécharge 67 Mo sur une installation minimale faite sans réseau, 61 Mo sur une installation minimale faite avec réseau, 25 Mo sur une installation complète.
 - **Réseau lent** : nouveau test TL, hors cycle (`TESTS=TL tests/run-all.sh`). La cible est bridée à 2 Mbit/s en réception, avec 200 ms de délai et 1 % de pertes ; le bootstrap, dépôt public en `https`, finit par un bilan vert en 5 min 52 s.
+
+## 29 novembre 2026 : deuxième partie, « ton premier serveur web » (version 4)
+
+Sections 7.4 et 7.5 de la spec, incidents 1 et 2, et le test T7. Écrit par un agent, relu par trois relecteurs, puis corrigé.
+
+### Écarts par rapport à la spec
+
+- **Pas d'ISO hors ligne, pas de test T8, pas de `docs/image-disque.md`.** Le réseau du jour J est le partage de connexion d'un téléphone : le bootstrap y passe (75 Mo, essai sur réseau bridé). Le secours sans réseau est la VM exportée pendant la répétition sous VirtualBox, juste après le contrôle et avant tout essai (`docs/jour-J.md`, section 9), non essayé au lab.
+- **Pas d'incident 3** (disque plein) : optionnel dans la spec, non écrit.
+- **Confort de la session** (section 7.7) : non traité. Sur une installation complète, la session affiche une notification de mises à jour avec un bouton d'installation.
+- **Le navigateur.** La spec parle du « navigateur de la VM » : l'installation minimale n'en a pas. Le bootstrap en installe un léger (`epiphany-browser`, 4 Mo avec ses dépendances, son moteur d'affichage est déjà sur l'ISO), comme paquet optionnel : son échec n'arrête rien, le bilan le nomme, et la fiche se suit avec `curl`. Si la machine a déjà un navigateur (Firefox de l'installation complète), rien n'est installé ni réglé.
+- **La fiche** est `/srv/site/LISEZ-MOI.txt`, le même fichier que `~/site/LISEZ-MOI.txt` de la spec par le raccourci. Le diplôme et l'encadrant donnent le chemin entier : `less /srv/site/LISEZ-MOI.txt`.
+- **Un incident est refusé quand le site ne marche pas** : chaque panne donne ainsi le symptôme que son ticket annonce. Le message renvoie à `reparer`.
+- **`reparer` ne remet pas en place la configuration de nginx** (spec 7.5 : « quel que soit l'état de départ »). Si elle a été modifiée et que le site ne revient pas, la commande répond `KO` et renvoie à la relance du bootstrap. Le bootstrap remet la configuration sans démarrer le serveur : il faut ensuite retaper `reparer`. TA joue la remise de la configuration, aucun test ne joue la suite complète.
+
+### Décisions
+
+- **nginx n'est jamais démarré par le bootstrap.** Le paquet est installé sans lancer le service (son site par défaut, qui écoute sur toutes les adresses, ne sert donc jamais). Il est arrêté et désactivé une seule fois, à la première mise en place, notée par une marque chez root. Ensuite son état appartient au stagiaire : relancer le bootstrap ne l'arrête pas et ne le démarre pas.
+- **Le site ne se voit que depuis la machine** : nginx n'écoute que sur `127.0.0.1`. T7 vérifie que rien ne répond par l'adresse du réseau.
+- **Root n'écrit rien dans `/srv/site`, `~/site` ni `~/tickets`** : tout y est fait sous l'identité du stagiaire, par un script à part qui refuse de tourner en root. Rien n'y est effacé, sauf des liens et ce que le bootstrap pose lui-même (fiche, tickets) ; ce qui gêne est renommé.
+- **`verifier` ne dépend pas de ce que le stagiaire a le droit de changer** : ni l'état de nginx, ni la page, ni le raccourci, ni les tickets. Il reste à `0 KO` pendant une panne.
+- **Le navigateur s'ouvre par le menu**, entrée « Navigateur Web », et non par une commande : lancé depuis le terminal, le navigateur y écrit une soixantaine d'avertissements en anglais. Pour que cette entrée ouvre le navigateur installé, le bootstrap règle le navigateur par défaut du bureau, pour tous les comptes, et seulement quand ce navigateur est le seul. Il règle aussi sa page d'accueil (voir « Sur le vrai écran de la cible »).
+- **La page n'est jamais mise en cache** : chaque visite laisse une ligne `200` au journal d'accès, celle que la fiche annonce.
+- **Incident 2** : les droits sont retirés sous l'identité du stagiaire. Il répare donc avec `chmod 644`, sans `sudo`.
+
+### Ce que les essais ont montré
+
+- `test -r` (coreutils en Rust de la cible) répond faux pour un fichier lisible par un groupe secondaire : le contrôle du journal d'accès ouvre vraiment le fichier sous l'identité du stagiaire.
+- La promotion vaut dans une session déjà ouverte, sans se reconnecter.
+- Volume : 72 Mo par le proxy de lab pour un bootstrap complet sur l'installation minimale, 5 Mo de plus qu'avant ce lot. Durée : 53 à 59 secondes, contre 39 à 45.
+
+### Relecture
+
+Trois relecteurs (droits et robustesse, lisibilité pour un élève de 3e, tests) ont rendu 15 constats. Tous sont appliqués, sauf l'ajout de `chmod` au mémo, qui doit tenir sur une page A4 : le ticket 2 explique la commande. Un contre-vérificateur a ensuite relu chaque correction : un seul défaut, corrigé (l'aide de `decouverte-admin` nommait encore les pannes).
+
+- **L'écran de l'encadrant est lu par le stagiaire.** `incident N` affichait la panne et sa solution. Il n'affiche plus que la commande pour lire le ticket ; les solutions sont dans `docs/jour-J.md`, section 7.
+- **La solution au bas du ticket** suivait la consigne de quelques lignes : elle est repoussée sous une colonne de soixante points, pour qu'aucun écran de `less` ne montre à la fois la consigne et la solution.
+- **Fin de la fiche** : elle demandait de lire un ticket qui n'existait pas encore. Elle fait maintenant appeler le tuteur et attendre.
+- **Un nginx lancé à la main** (`sudo nginx`, hors de son service) laissait le site répondre alors que le service était arrêté : l'incident 1 n'aurait rien cassé, et `reparer` aurait répondu « rien à réparer ». `reparer` arrête ce serveur et relance le service ; son verdict exige le code 200, le service démarré et activé.
+- **La page de départ suit un changement de prénom** tant que le stagiaire ne l'a pas modifiée. Dès qu'il l'a modifiée, elle n'est plus jamais touchée.
+- **Plus d'écoute sur `::1`** : une machine sans IPv6 locale aurait empêché nginx de démarrer, sans que le bootstrap le dise.
+- **`/favicon.ico`** : le navigateur le demande de lui-même, ce qui ajoutait des lignes `404` au journal que le stagiaire regarde. La configuration répond sans rien noter.
+- **Le rapport de tests** recopie les sorties de la cible : la flèche que `systemctl enable` affiche aurait fait échouer le contrôle de typographie du cycle suivant, et le journal du système portait le nom de la machine de test. Les deux sont remplacés à l'écriture, et un cycle échoue si son rapport garde un caractère interdit.
+- **Ajout après relecture** : `reparer` renvoie à la relance du bootstrap quand la configuration de nginx a été modifiée. TA abîme maintenant cette configuration avant une relance, et contrôle qu'elle est remise.
+
+### Sur le vrai écran de la cible
+
+La session du stagiaire a été ouverte à l'écran de la VM de test, clavier et souris pilotés par le moniteur de la machine virtuelle (installation minimale).
+
+- Le menu montre « Navigateur Web » en premier ; le navigateur léger s'ouvre, en français, et affiche la page avec ses accents ; F5 recharge ; une seule ligne `200` par visite au journal d'accès.
+- **La barre d'adresse du navigateur léger déforme ce qu'on tape vite** : elle complète d'elle-même (`htt` devient `https://`, `loc` devient `localhost` après une première visite), et le complément arrive en retard sur la frappe. `http://localhost` tapé à huit lettres par seconde est devenu `http://localhostps//` ; `localhost` est devenu `localhostalhost`, parti en recherche sur le web. Tapé lentement, tout passe. Aucun réglage ne coupe ce complément.
+- **Décision** : le navigateur léger s'ouvre de lui-même sur `http://localhost` (page d'accueil réglée pour tous les comptes), et la fiche ne fait plus taper l'adresse que si la page ne s'affiche pas. Vu à l'écran : serveur arrêté, la fenêtre annonce « Impossible d'afficher ce site web » ; serveur démarré, F5 puis une réouverture montrent la page. T7 lance maintenant l'entrée du menu sans adresse, et exige la visite.
+- Ce navigateur envoyait aussi chaque lettre tapée à un moteur de recherche, pour proposer des adresses : coupé par le même réglage.
+
+### Ce qui n'est pas essayé
+
+VirtualBox (affichage du navigateur sans accélération 3D), un vrai élève devant la fiche et les tickets, Firefox sur le vrai écran. La boucle ne joue ni le clic dans le menu ni la touche F5 : elle lance ce que lance l'entrée du menu. Voir `tests/reste-a-valider.md`.

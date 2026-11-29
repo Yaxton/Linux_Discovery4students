@@ -10,5 +10,7 @@
     - role: comptes
     - role: gameshell
     - role: ctf
+    - role: site_web
+    - role: incidents
     - role: gadgets
     - role: memo

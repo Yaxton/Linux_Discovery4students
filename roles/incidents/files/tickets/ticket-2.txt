@@ -1,0 +1,122 @@
+======================================================================
+ TICKET 2                                        Priorité : HAUTE
+ De    : M. Ronchon, club de pétanque « La Boule Tranquille »
+ Objet : Votre site m'interdit d'entrer !
+======================================================================
+
+Bonjour,
+
+Je voulais lire la page du site, comme tous les jours. Et que vois-je,
+écrit en gros ? « 403 Forbidden ». Interdit ! À moi, un fidèle de la
+première heure ! Qu'ai-je fait de mal ?
+Rendez-moi ma page, et plus vite que ça.
+
+M. Ronchon, vexé
+
+
+----------------------------------------------------------------------
+ À toi de jouer
+----------------------------------------------------------------------
+
+Le site de M. Ronchon, c'est encore le tien : http://localhost
+
+1. Constate la panne par toi-même :
+       curl http://localhost
+   403 est un code d'erreur du web. En anglais, Forbidden veut dire
+   « interdit » : le serveur web répond, mais il refuse de donner la page.
+2. Cherche la cause. Le serveur web lit ta page dans le dossier /srv/site.
+   En a-t-il encore le droit ? Regarde les droits des fichiers :
+       ls -l /srv/site
+   Souviens-toi de la mission 5 : le début de chaque ligne dit qui a le
+   droit de lire le fichier.
+3. Répare avec la commande chmod, qui change les droits d'un fichier :
+       chmod DROITS FICHIER
+   Les droits s'écrivent avec trois chiffres. 644 veut dire : toi, tu
+   peux lire et modifier le fichier ; les autres peuvent seulement le
+   lire. Puis vérifie que ta page est revenue.
+4. Préviens ton tuteur : le ticket est résolu !
+
+Tu bloques vraiment ? La solution est tout en bas de ce ticket, après
+une longue colonne de points. Essaie d'abord encore un peu : ne
+descends pas plus loin pour l'instant.
+
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+
+
+----------------------------------------------------------------------
+ Solution
+----------------------------------------------------------------------
+
+La ligne de index.html commence par ---------- : plus personne n'a le
+droit de lire la page, pas même le serveur web. Rends-lui ses droits :
+
+    chmod 644 /srv/site/index.html
+
+644 veut dire : toi, tu peux lire et modifier la page ; les autres,
+dont le serveur web, peuvent seulement la lire.
+Regarde : la ligne de index.html commence maintenant par -rw-r--r--
+
+    ls -l /srv/site
+
+Puis vérifie que la page est revenue :
+
+    curl http://localhost

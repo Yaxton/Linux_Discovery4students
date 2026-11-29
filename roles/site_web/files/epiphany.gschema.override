@@ -1,0 +1,5 @@
+# Réglages du navigateur léger, pour tous les comptes de la machine.
+# Posé par le bootstrap quand ce navigateur est le seul de la machine.
+[org.gnome.Epiphany]
+homepage-url='http://localhost'
+use-search-suggestions=false

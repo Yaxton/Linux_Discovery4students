@@ -7,7 +7,7 @@ Deux choses manquent au lab, et n'ont donc pas pu être essayées :
 - **VirtualBox.** Ce qui est marqué « Sous VirtualBox » vient de son manuel et de son code, pas d'un essai.
 - **Un vrai proxy d'entreprise.** Sans objet si le poste passe par le partage de connexion d'un téléphone, comme prévu. Les commandes « proxy » du dépannage ont été essayées avec un petit proxy de lab seulement.
 
-Durée à prévoir : environ 20 minutes. Les attentes mesurées sur le lab : une minute et demie pour démarrer sur l'ISO, 8 minutes d'installation avec du réseau (3 sans), moins d'une minute pour le bootstrap. Le reste, c'est toi : les écrans de l'installeur, la commande à taper, le contrôle. Sous VirtualBox, si une tortue verte s'affiche en bas de la fenêtre de la VM (section 2), tout sera plus long.
+Durée à prévoir : environ 20 minutes. Les attentes mesurées sur le lab : une minute et demie pour démarrer sur l'ISO, 8 minutes d'installation avec du réseau (3 sans), une minute pour le bootstrap. Le reste, c'est toi : les écrans de l'installeur, la commande à taper, le contrôle. Sous VirtualBox, si une tortue verte s'affiche en bas de la fenêtre de la VM (section 2), tout sera plus long.
 
 ## 1. À préparer la veille
 
@@ -16,9 +16,9 @@ Durée à prévoir : environ 20 minutes. Les attentes mesurées sur le lab : une
 | L'ISO du système | `xubuntu-26.04.1-desktop-amd64.iso`, 5,2 Go, sur une clé USB ou déjà sur le poste |
 | L'installeur de l'hyperviseur | VirtualBox, VMware ou Hyper-V, si le poste n'en a pas déjà un. Pour VirtualBox, voir « Le poste Windows » ci-dessous |
 | Le mémo imprimé | `docs/memo-commandes.html`, une page A4, à ouvrir dans un navigateur puis imprimer |
-| Cette page et `docs/depannage.md` | imprimées ou sur ton téléphone : dans la VM, tu n'auras pas de navigateur pour les relire |
+| Cette page et `docs/depannage.md` | imprimées ou sur ton téléphone : tant que le bootstrap n'est pas passé, la VM n'a ni ces pages ni navigateur |
 | La commande du jour J | recopiée sur papier : elle se tape à la main dans la VM. Le copier-coller entre Windows et la VM ne marche pas sans les additions invité. Ne les installe pas, elles n'ont jamais été essayées ici |
-| Un téléphone avec du forfait | pour le partage de connexion : environ 70 Mo, voir « Le réseau » ci-dessous |
+| Un téléphone avec du forfait | pour le partage de connexion : environ 75 Mo, voir « Le réseau » ci-dessous |
 
 Vérifie l'ISO après l'avoir copiée. L'empreinte doit être `0cd5160f72ae6b7a26be7a29248b60cbd579b9e6aa8fbd274e95264da0ade43d`.
 
@@ -44,9 +44,9 @@ Pour VirtualBox sur un poste d'entreprise. Rien de cette liste ne se règle le v
 Le poste sera relié à Internet par le partage de connexion d'un téléphone. La VM passe par le poste (carte en NAT) : il n'y a rien à régler dans la VM.
 
 - **N'active le partage qu'après l'installation du système.** Sans réseau, l'installation dure 3 minutes et ne télécharge rien. Avec du réseau, l'installeur applique de lui-même toutes les mises à jour (256 paquets le jour de l'essai) : c'est long, et lourd pour un forfait mobile. Ce volume n'a pas été mesuré.
-- **Le bootstrap télécharge environ 70 Mo** : 67 Mo mesurés sur une installation minimale faite sans réseau, 25 Mo sur une installation complète. Active le partage juste avant de taper la commande.
-- **Sur une connexion lente, compte six minutes** au lieu d'une : c'est la durée du bootstrap mesurée sur le lab avec un réseau bridé à 2 Mbit/s, 200 ms de délai et 1 % de pertes. Il a fini par un bilan vert.
-- **Ensuite, plus besoin de réseau** : ni GameShell ni la chasse aux codes n'en ont besoin. Tu peux couper le partage après le bilan vert.
+- **Le bootstrap télécharge environ 75 Mo** : 72 Mo mesurés sur une installation minimale faite sans réseau. Sur une installation complète, 25 Mo mesurés avant l'ajout du serveur web, qui en pèse moins d'un de plus. Active le partage juste avant de taper la commande.
+- **Sur une connexion lente, compte six à sept minutes** au lieu d'une. Mesuré sur le lab avec un réseau bridé à 2 Mbit/s, 200 ms de délai et 1 % de pertes : 5 min 52 s, bilan vert, avant l'ajout du serveur web (5 Mo de plus à télécharger).
+- **Ensuite, plus besoin de réseau** : ni GameShell, ni la chasse aux codes, ni le serveur web de l'après-midi n'en ont besoin. Le site du stagiaire ne se voit que depuis la VM. Tu peux couper le partage après le bilan vert.
 - **Windows consomme aussi.** Déclare ce réseau comme « connexion limitée » dans Windows (Paramètres, Réseau et Internet, propriétés du réseau : chemin donné de mémoire), sinon ses propres mises à jour peuvent partir sur ton forfait.
 
 Si tu devais finalement passer par le réseau de l'entreprise, il y aura sûrement un proxy : les questions à poser avant vendredi et les commandes sont dans `docs/depannage.md`, section 3.
@@ -136,7 +136,7 @@ Non essayé : le lab n'a pas VirtualBox.
 
 Sous VirtualBox, si le poste s'est mis en veille ou si la VM a été mise en pause depuis son démarrage : son horloge a pris du retard, et quelques minutes suffisent à faire échouer le bootstrap à son étape 3 (« Index des paquets »). Avant de taper la commande, éteins complètement la VM (dans un terminal : `sudo poweroff`), puis démarre-la de nouveau. Un simple redémarrage ne garantit pas qu'elle relise l'heure du poste.
 
-Active maintenant le partage de connexion du téléphone et relie le poste à ce réseau : la commande télécharge environ 70 Mo. Vérifie d'abord que le poste a Internet, en ouvrant un site dans son navigateur.
+Active maintenant le partage de connexion du téléphone et relie le poste à ce réseau : la commande télécharge environ 75 Mo. Vérifie d'abord que le poste a Internet, en ouvrant un site dans son navigateur.
 
 Ouvre un terminal avec Ctrl+Alt+T (ou par le menu en haut à gauche, « Émulateur de terminal ») et tape la commande, en remplaçant le prénom :
 
@@ -162,7 +162,7 @@ Sans objet avec le partage de connexion. Sur le réseau d'une entreprise, la com
 
 ### Ce que tu dois voir
 
-Le script affiche huit étapes numérotées, puis un bilan. Sur le lab, il met moins d'une minute.
+Le script affiche huit étapes numérotées, puis un bilan. Sur le lab, il met une minute.
 
 - `BILAN : OK` : la machine est prête.
 - Une ligne `KO` suivie d'une ligne `->` : la ligne `->` donne la correction. Corrige, puis relance la même commande. Une ligne `Cause probable :` peut suivre : voir `docs/depannage.md`, section 3.
@@ -182,6 +182,7 @@ Puis dans la session du stagiaire :
 4. Ouvre un terminal avec Ctrl+Alt+T : le message « Bonjour Prénom ! » s'affiche, suivi de cinq lignes.
 5. Tape `mission` : l'entraînement s'affiche, avec le code `premier-pas-linux`. Ne le valide pas.
 6. Tape un tube `|` (AltGr et 6) pour vérifier que le clavier est bien en AZERTY, puis efface-le.
+7. Clique sur le menu, tout en haut à gauche de l'écran, puis sur « Navigateur Web » : une fenêtre de navigateur s'ouvre. Sur une installation minimale, elle annonce « Impossible d'afficher ce site web » pour l'adresse `http://localhost` : c'est normal, ce navigateur s'ouvre sur le site du stagiaire, et son serveur web n'est pas encore démarré. Ferme la fenêtre. Si rien ne s'ouvre du tout, ou si une fenêtre te demande de choisir un navigateur (la machine n'en a pas : ferme-la sans rien choisir), la journée se fait quand même : la fiche du stagiaire donne la commande `curl` à la place.
 
 Ne lance pas `gameshell` dans la session du stagiaire : quitter le jeu enregistre une partie, et il ne verrait plus la page de bienvenue. Si tu as validé un code par mégarde, `sudo decouverte-admin reset` remet la chasse à zéro (voir l'encadré ci-dessous pour le taper depuis sa session).
 
@@ -193,10 +194,12 @@ Ne lance pas `gameshell` dans la session du stagiaire : quitter le jeu enregistr
 | Matin | `gameshell`, en autonomie. Viser les 20 premières missions | Passer de temps en temps. Lui dire dès le début : `gsh goal` affiche la mission, `gsh check` la valide, et quand un texte s'arrête en bas de l'écran, la barre d'espace affiche la suite et `q` rend la main |
 | Après-midi | `mission` : la chasse aux 8 codes, en autonomie | Lui faire d'abord quitter GameShell (`gsh exit`) : la chasse ne se joue pas depuis le jeu, et `mission` le lui rappelle s'il oublie. Suivre avec `sudo decouverte-admin etat`. Les indices sont faits pour qu'il n'ait pas à t'appeler |
 | Fin de la chasse | Le diplôme s'affiche et lui demande de t'appeler | `sudo decouverte-admin promouvoir` lui donne le grade d'administrateur pour la suite |
+| Ensuite | « Ton premier serveur web » : il suit une fiche en six étapes | Lui faire taper `less /srv/site/LISEZ-MOI.txt`. Voir « La deuxième partie » ci-dessous |
+| Quand il t'appelle, à la fin de sa fiche | Deux pannes à réparer, chacune annoncée par le ticket d'un faux client | `sudo decouverte-admin incident 1`, puis `incident 2` quand la première est réparée |
 
 Il peut quitter GameShell et y revenir : sa partie est enregistrée, `gameshell` la reprend.
 
-**Où taper tes commandes pendant la journée.** Les commandes `sudo decouverte-admin ...` se tapent sous ton compte : celui du stagiaire n'en a pas le droit, `sudo` lui répond par un refus en anglais. Sans fermer sa session, dans son terminal :
+**Où taper tes commandes pendant la journée.** Les commandes `sudo decouverte-admin ...` se tapent sous ton compte : tant qu'il n'est pas promu, celui du stagiaire n'en a pas le droit, `sudo` lui répond par un refus en anglais. Après `promouvoir`, son compte en a le droit lui aussi : continue quand même sous le tien. Sans fermer sa session, dans son terminal :
 
 ```sh
 su - TON_COMPTE                # ton mot de passe
@@ -205,6 +208,33 @@ exit                           # tu rends le terminal au stagiaire
 ```
 
 Si ce terminal est dans GameShell (invite `[mission N] $`), ouvre-en un autre avec Ctrl+Alt+T et ferme-le ensuite : dans le jeu, `su` et `sudo` répondent « command not found », et `exit` fermerait sa partie.
+
+### La deuxième partie : le serveur web et ses pannes
+
+Elle commence quand tu as tapé `sudo decouverte-admin promouvoir`. Le grade vaut tout de suite, dans sa session déjà ouverte : il n'a pas à se reconnecter. Pour lui, `sudo` demande son mot de passe à lui (`linux`, sauf si tu en as choisi un autre).
+
+**Ce que la machine a d'origine.** Le serveur web nginx est installé, mais arrêté, et il ne se lance pas au démarrage : le démarrer est son premier geste. Une page de départ à son prénom l'attend dans `/srv/site`, avec un raccourci `site` dans son dossier personnel. Le site ne répond qu'à l'adresse `http://localhost` : il ne se voit que depuis la VM.
+
+**La fiche.** `less /srv/site/LISEZ-MOI.txt` : il la garde ouverte dans un terminal et tape les commandes dans un second (Ctrl+Alt+T). Six étapes : démarrer nginx, le faire démarrer tout seul, voir sa page dans le navigateur, la modifier avec `nano`, regarder les visites arriver dans le journal avec `tail -f`, puis attendre son premier ticket.
+
+**Le navigateur.** Il s'ouvre par le menu, entrée « Navigateur Web ». Sur une installation minimale, c'est un navigateur léger posé par le bootstrap : il s'ouvre de lui-même sur `http://localhost`, sans adresse à taper, et la touche F5 recharge la page. S'il tape quand même une adresse dans sa barre, qu'il le fasse sans se presser : ce navigateur complète ce qu'on tape, et mélange les lettres quand on va vite (vu sur l'écran de la VM de test). Sur une installation complète, c'est Firefox : il y tape `http://localhost`, et un second onglet s'ouvre au premier lancement. Sans navigateur, tout se fait aussi avec `curl http://localhost`.
+
+**Les pannes.** Attends qu'il t'appelle : la dernière étape de sa fiche (étape 6, après le journal des visites) lui dit de te montrer son site et d'attendre son premier ticket. Lance alors la première panne, sous ton compte (voir « Où taper tes commandes » ci-dessus), dans un terminal à part que tu fermes aussitôt, puis dis-lui que son ticket est là :
+
+```sh
+sudo decouverte-admin incident 1    # le serveur web s'arrête, le site ne répond plus
+sudo decouverte-admin incident 2    # la page perd ses droits : erreur 403
+sudo decouverte-admin reparer       # remet le site en état, quel que soit l'état de départ
+```
+
+- Chaque incident dépose un ticket dans le dossier `tickets` de son dossier personnel : `ticket-1.txt`, puis `ticket-2.txt`. Il le lit avec `less tickets/ticket-1.txt`, depuis son dossier personnel.
+- La commande n'affiche ni la panne ni sa solution : il lit ton écran. Les solutions sont dans la section 7, et à la fin de chaque ticket, loin sous une colonne de points, pour qu'il ne tombe pas dessus sans le vouloir. Une fois promu, il peut taper lui-même `sudo decouverte-admin reparer` s'il la voit passer : d'où le terminal à part.
+- Un incident se lance sur un site qui marche. Sinon la commande refuse et te renvoie à `reparer`. Avant de la suivre : s'il n'a pas encore démarré son serveur (étapes 1 et 2 de sa fiche), ou s'il travaille encore sur le ticket d'avant, ce n'est pas une panne. Laisse-le finir, puis relance l'incident.
+- `reparer` ne touche pas au texte de sa page. Elle dit ce qu'elle a remis en place. Elle laisse toujours le serveur démarré et lancé au démarrage : ne la tape pas avant qu'il ait fait les étapes 1 et 2 de sa fiche, elle les ferait à sa place.
+- Pour revenir à l'état d'origine (après un essai de ta part, par exemple) : `sudo decouverte-admin retrograder` lui retire le grade, `sudo systemctl disable --now nginx` arrête le serveur et ne le lance plus au démarrage. Relancer le bootstrap ne le fait pas : une fois le serveur mis en place, son état appartient au stagiaire. Pour retrouver la page de départ : dans sa session, `rm /srv/site/index.html`, puis `sudo decouverte-admin reparer`, puis de nouveau `sudo systemctl disable --now nginx`. Si tu as lancé un incident pendant l'essai, ses tickets restent dans son dossier personnel, solution comprise : pour les retirer, toujours dans sa session, `rm -r /home/stagiaire/tickets`.
+- `sudo decouverte-admin etat` finit par une ligne « Site web » : serveur démarré ou arrêté, lancé ou non au démarrage, et le code que répond `http://localhost` (200 quand tout va bien). Avant la deuxième partie, elle dit « serveur arrêté, pas lancé au démarrage, http://localhost répond 000 » : c'est l'état d'origine, pas une panne.
+
+Cette partie n'a pas été chronométrée avec un élève.
 
 ## 7. Solutions des missions
 
@@ -223,6 +253,20 @@ Les codes sont tirés au hasard à l'installation : ils ne figurent nulle part d
 | 8. Vitrine | Web en local | `curl http://localhost:8080` | Dans la page servie |
 
 Pour voir les codes eux-mêmes : `sudo cat /var/lib/decouverte/secrets/codes`. Ce sont trois mots courants tirés au hasard : si un assemblage te déplaît, `sudo decouverte-admin reset` en tire d'autres.
+
+### Le serveur web
+
+Les commandes de la fiche, dans l'ordre, puis celles qui réparent chaque panne. Ce sont celles que la boucle de test tape sous le compte du stagiaire.
+
+| Étape | Commandes | Ce qu'il doit voir |
+|---|---|---|
+| 1. Démarrer | `systemctl status nginx`, `sudo systemctl start nginx` | La ligne « Active » passe de `inactive (dead)` à `active (running)` |
+| 2. Au démarrage | `sudo systemctl enable nginx` | Quelques lignes en anglais |
+| 3. Voir | `curl http://localhost`, puis le menu, « Navigateur Web » (adresse `http://localhost`) | Sa page, à son prénom |
+| 4. Modifier | `cd`, `cd site`, `nano index.html` ; Ctrl+O puis Entrée enregistre, Ctrl+X quitte | Le navigateur montre le nouveau texte après F5 |
+| 5. Journal | `tail -f /var/log/nginx/access.log`, Ctrl+C pour arrêter | Une ligne par visite, avec le code 200 |
+| Ticket 1 | `systemctl status nginx`, puis `sudo systemctl start nginx` | Le site répond de nouveau |
+| Ticket 2 | `ls -l /srv/site`, puis `chmod 644 /srv/site/index.html` (sans `sudo` : la page est à lui) | L'erreur 403 disparaît |
 
 ## 8. En cas de problème
 
@@ -249,4 +293,4 @@ Plus besoin d'ISO, de réseau ni de proxy. Les limites :
 - Sur le poste du jour J, il faut la même version de VirtualBox ou une plus récente (précaution, non vérifiée).
 - Ce plan ne dispense pas de vérifier que VirtualBox démarre une VM sur ce poste (section 1).
 
-Le plus simple : exporter la VM obtenue à la fin de la répétition sous VirtualBox (`tests/reste-a-valider.md`).
+Le plus simple : pendant la répétition sous VirtualBox (`tests/reste-a-valider.md`), exporter la VM juste après le contrôle de la section 5, avant tout essai de la chasse ou du serveur web.

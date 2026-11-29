@@ -22,11 +22,16 @@ usage() {
     cat <<'EOF'
 Usage : sudo decouverte-admin <commande>
 
-  verifier     contrôle que la machine est prête (une ligne OK ou KO par contrôle)
+  verifier     dit si la machine est prête (une ligne OK ou KO par contrôle)
   etat         montre où en est le stagiaire (missions, indices, grade)
   reset        remet le jeu à zéro : nouveaux codes, progression effacée
-  promouvoir   donne au stagiaire le grade d'administrateur (groupe sudo)
+  promouvoir   donne au stagiaire le grade d'administrateur (groupe sudo) :
+               début de la deuxième partie, « ton premier serveur web »
   retrograder  lui retire ce grade
+  incident N   provoque une panne sur son site web et lui dépose un ticket :
+               N vaut 1, puis 2. Les pannes et leurs solutions sont dans
+               docs/jour-J.md, pas ici : le stagiaire lit cet écran
+  reparer      remet son site web en état, quel que soit l'état de départ
   clavier      règle le clavier en français (AZERTY) pour toutes les sessions,
                puis te fait choisir de nouveau ton mot de passe
 EOF
@@ -133,6 +138,24 @@ commande_etat() {
         echo "Dernières actions :"
         lire_progression journal | tail -n 12 | sed 's/^/  /'
     fi
+    if [[ -x /usr/local/sbin/decouverte-site ]]; then
+        echo
+        echo "Site web  : $(etat_du_site)"
+    fi
+}
+
+# Deuxième partie de la journée : état du serveur web, en une ligne. Rien n'est
+# lu dans les dossiers du stagiaire : seulement le service et sa réponse.
+etat_du_site() {
+    local etat="serveur arrêté" demarrage="pas lancé au démarrage" code
+    if systemctl is-active --quiet nginx.service 2>/dev/null; then
+        etat="serveur démarré"
+    fi
+    if systemctl is-enabled --quiet nginx.service 2>/dev/null; then
+        demarrage="lancé au démarrage"
+    fi
+    code=$(curl -s -o /dev/null --noproxy '*' --max-time 3 -w '%{http_code}' http://localhost/ 2>/dev/null) || true
+    printf '%s, %s, http://localhost répond %s' "$etat" "$demarrage" "${code:-000}"
 }
 
 commande_reset() {
@@ -151,6 +174,15 @@ commande_promouvoir() {
     chmod 0644 "$ETAT/promu"
     echo "OK  $COMPTE a maintenant le grade d'administrateur (groupe sudo)."
     echo "    sudo lui demandera son propre mot de passe."
+    if [[ -r $PARTAGE/site/LISEZ-MOI.txt ]]; then
+        echo
+        echo "    La suite de sa journée : « ton premier serveur web »."
+        echo "    Tout est expliqué dans une fiche. Pour la lire, il tape dans son terminal :"
+        echo "        less /srv/site/LISEZ-MOI.txt"
+        echo "    À la fin de sa fiche, il t'appelle pour te montrer son site."
+        echo "    Provoque alors une première panne, dans un terminal à part :"
+        echo "        sudo decouverte-admin incident 1"
+    fi
 }
 
 commande_retrograder() {
@@ -159,6 +191,29 @@ commande_retrograder() {
     fi
     rm -f "$ETAT/promu"
     echo "OK  $COMPTE n'a plus le grade d'administrateur."
+}
+
+# --- Deuxième partie : incidents sur le site web ----------------------------
+
+# Les pannes et la remise en état sont dans decouverte-incidents (rôle incidents).
+commande_incident() {
+    if [[ ! -x /usr/local/sbin/decouverte-incidents ]]; then
+        echo "KO  Incidents non installés sur cette machine : relance le bootstrap." >&2
+        return 1
+    fi
+    if [[ ! ${1:-} =~ ^[12]$ ]]; then
+        echo "Numéro d'incident attendu : sudo decouverte-admin incident 1   (ou 2)" >&2
+        return 2
+    fi
+    /usr/local/sbin/decouverte-incidents incident "$1"
+}
+
+commande_reparer() {
+    if [[ ! -x /usr/local/sbin/decouverte-incidents ]]; then
+        echo "KO  Incidents non installés sur cette machine : relance le bootstrap." >&2
+        return 1
+    fi
+    /usr/local/sbin/decouverte-incidents reparer
 }
 
 # --- Clavier ------------------------------------------------------------------
@@ -232,6 +287,8 @@ principal() {
         reset) commande_reset ;;
         promouvoir) commande_promouvoir ;;
         retrograder) commande_retrograder ;;
+        incident) commande_incident "${2:-}" ;;
+        reparer) commande_reparer ;;
         clavier) commande_clavier ;;
         *)
             echo "Commande inconnue : $1" >&2

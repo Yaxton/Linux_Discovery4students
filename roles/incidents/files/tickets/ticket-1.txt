@@ -1,0 +1,109 @@
+======================================================================
+ TICKET 1                                        Priorité : URGENTE
+ De    : Mme Biscotte, boulangerie « Au Croissant Pressé »
+ Objet : Mon site a disparu !
+======================================================================
+
+Bonjour,
+
+J'ai voulu montrer notre site à une cliente, et là : plus rien.
+Le navigateur dit qu'il n'arrive pas à se connecter.
+Je n'ai pourtant touché à rien, promis. Enfin, juste au grille-pain.
+Vous pouvez regarder ? Les croissants n'attendent pas.
+
+Mme Biscotte
+
+
+----------------------------------------------------------------------
+ À toi de jouer
+----------------------------------------------------------------------
+
+Le site dont parle Mme Biscotte, c'est le tien : http://localhost
+
+1. Constate la panne par toi-même. Recharge la page dans le navigateur
+   (touche F5), ou demande-la depuis le terminal :
+       curl http://localhost
+2. Cherche la cause. Le serveur web tourne-t-il encore ?
+       systemctl status nginx
+   Lis la ligne « Active ». Si l'affichage reste figé, appuie sur q.
+3. Répare, puis vérifie que ta page est revenue.
+4. Préviens ton tuteur : le ticket est résolu !
+
+Tu bloques vraiment ? La solution est tout en bas de ce ticket, après
+une longue colonne de points. Essaie d'abord encore un peu : ne
+descends pas plus loin pour l'instant.
+
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+   .
+
+
+----------------------------------------------------------------------
+ Solution
+----------------------------------------------------------------------
+
+La ligne « Active » dit inactive (dead) : le serveur web est arrêté.
+Plus personne ne répond à l'adresse du site. Démarre-le de nouveau :
+
+    sudo systemctl start nginx
+
+Puis vérifie que la page est revenue :
+
+    curl http://localhost

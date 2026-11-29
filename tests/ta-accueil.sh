@@ -49,7 +49,9 @@ ta_accueil() {
 ta_optionnel_absent() {
     local code=0
     titre "TA : un paquet optionnel introuvable n'arrête pas le bootstrap (B7)"
-    cible 'printf "{\"decouverte_paquets_optionnels_en_plus\": [\"decouverte-paquet-inexistant\"]}\n" | sudo tee /root/vars-test.json >/dev/null'
+    # Le navigateur de la deuxième partie est optionnel lui aussi : le même
+    # bootstrap le demande sous un nom de paquet qui n'existe pas.
+    cible 'printf "{\"decouverte_paquets_optionnels_en_plus\": [\"decouverte-paquet-inexistant\"], \"site_web_navigateur_paquet\": \"decouverte-navigateur-inexistant\", \"site_web_navigateur_commande\": \"/usr/bin/decouverte-navigateur-inexistant\"}\n" | sudo tee /root/vars-test.json >/dev/null'
     lancer_bootstrap TA-optionnel-absent "DECOUVERTE_ANSIBLE_VARS=/root/vars-test.json" --prenom "$PRENOM_TEST" || code=$?
     cible 'sudo rm -f /root/vars-test.json'
     if ((code == 0)) && grep -q "^BILAN : OK" "$SORTIES/TA-optionnel-absent.txt" \
@@ -58,13 +60,27 @@ ta_optionnel_absent() {
     else
         resultat TA KO "paquet optionnel introuvable : code $code (voir TA-optionnel-absent.txt)"
     fi
+    if ((code == 0)) && grep -q "paquets optionnels non installés : .*decouverte-navigateur-inexistant" "$SORTIES/TA-optionnel-absent.txt"; then
+        resultat TA OK "navigateur introuvable sur une machine qui n'en a pas d'autre : le bootstrap continue, bilan vert, et le paquet manquant est nommé dans le bilan"
+    elif ((code == 0)) && cible 'test -e /snap/bin/firefox || test -e /usr/bin/firefox'; then
+        resultat TA OK "la machine a déjà un navigateur (Firefox) : le bootstrap n'en demande pas d'autre, rien à signaler dans le bilan"
+    else
+        resultat TA KO "navigateur introuvable : bootstrap arrêté, ou paquet manquant absent du bilan (voir TA-optionnel-absent.txt)"
+    fi
 }
 
 # Un prénom composé, avec accent, tiret, espace et apostrophe, doit traverser
-# toute la chaîne : options du bootstrap, Ansible, accueil du terminal.
+# toute la chaîne : options du bootstrap, Ansible, accueil du terminal, page de
+# départ du site web. À l'aller, le stagiaire n'a jamais modifié cette page :
+# elle suit le changement de prénom. Au retour, il l'a modifiée : elle est à
+# lui, et le bootstrap n'y touche plus.
 ta_prenom_compose() {
     local code=0 prenom="Zoé-Lou d'Arc" sortie="$SORTIES/TA-terminal-prenom-compose.txt"
+    local titre_avant titre_page page_avant page_apres conf_avant conf_apres
+    # shellcheck disable=SC2016
+    local releve_conf='sudo cmp -s /etc/nginx/sites-available/decouverte /opt/decouverte/roles/site_web/files/nginx-site.conf && echo "configuration identique au dépôt" || echo "configuration différente du dépôt"; test "$(readlink /etc/nginx/sites-enabled/decouverte)" = /etc/nginx/sites-available/decouverte && echo "site activé" || echo "site non activé"'
     titre "TA : prénom composé, accentué, avec espace et apostrophe"
+    titre_avant=$(en_stagiaire "grep h1 /srv/site/index.html" 2>&1 || true)
     lancer_bootstrap TA-prenom-compose "" --prenom "$prenom" || code=$?
     en_stagiaire "python3 $DOSSIER_TESTS/pilote-pty.py /home/stagiaire $DOSSIER_TESTS/terminal.scenario -- bash" >"$sortie" 2>&1 || true
     if ((code == 0)) && grep -q "^BILAN : OK" "$SORTIES/TA-prenom-compose.txt" && grep -qF "Bonjour $prenom !" "$sortie"; then
@@ -72,11 +88,57 @@ ta_prenom_compose() {
     else
         resultat TA KO "prénom « $prenom » : code $code (voir TA-prenom-compose.txt et TA-terminal-prenom-compose.txt)"
     fi
-    # Retour au prénom de test pour la suite du cycle.
+    titre_page=$(en_stagiaire "grep h1 /srv/site/index.html" 2>&1 || true)
+    {
+        echo
+        echo "titre de la page de départ du site avant ce bootstrap : $titre_avant"
+        echo "titre de la page de départ du site après ce bootstrap : $titre_page"
+    } >>"$sortie"
+    if [[ $titre_avant == "<h1>$PRENOM_TEST vous souhaite la bienvenue !</h1>" && $titre_page == "<h1>$prenom vous souhaite la bienvenue !</h1>" ]]; then
+        resultat TA OK "prénom « $prenom » : la page de départ du site web, que le stagiaire n'avait pas modifiée, suit le changement de prénom et le porte tel quel"
+    else
+        resultat TA KO "prénom « $prenom » : la page de départ du site web n'a pas suivi le changement de prénom (titre avant « $titre_avant », après « $titre_page »)"
+    fi
+
+    # Retour au prénom de test. Entre-temps, le stagiaire a modifié sa page.
     code=0
+    en_stagiaire "echo \"<p>Ligne du stagiaire.</p>\" >>/srv/site/index.html" || true
+    page_avant=$(en_stagiaire "sha256sum /srv/site/index.html" 2>&1 || true)
+    # La configuration de nginx est abîmée elle aussi (une ligne en trop, site
+    # désactivé) : « reparer » renvoie alors à la relance du bootstrap.
+    cible 'sudo sh -c "echo \"# ligne ajoutée par le test TA\" >>/etc/nginx/sites-available/decouverte; rm -f /etc/nginx/sites-enabled/decouverte"' || true
+    conf_avant=$(cible "$releve_conf" 2>&1 | paste -sd, || true)
     lancer_bootstrap TA-prenom-retour "" --prenom "$PRENOM_TEST" || code=$?
-    if ((code != 0)); then
-        resultat TA KO "retour au prénom de test : code $code (voir TA-prenom-retour.txt)"
+    page_apres=$(en_stagiaire "sha256sum /srv/site/index.html" 2>&1 || true)
+    conf_apres=$(cible "$releve_conf; sudo nginx -t -q && echo \"nginx -t sans erreur\"" 2>&1 | paste -sd, || true)
+    {
+        echo "page modifiée par le stagiaire, avant le retour au prénom de test : $page_avant"
+        echo "la même page, après le bootstrap du retour au prénom de test : $page_apres"
+    } >>"$sortie"
+    if ((code == 0)) && grep -q "^BILAN : OK" "$SORTIES/TA-prenom-retour.txt" \
+        && [[ $page_avant =~ ^[0-9a-f]{64}\  && $page_avant == "$page_apres" ]]; then
+        resultat TA OK "retour au prénom « $PRENOM_TEST » alors que le stagiaire a modifié la page de son site : bilan vert, sa page n'est pas touchée (même empreinte avant et après)"
+    else
+        resultat TA KO "retour au prénom de test : code $code, ou page du stagiaire changée par le bootstrap (voir TA-prenom-retour.txt et TA-terminal-prenom-compose.txt)"
+    fi
+    {
+        echo "configuration de nginx abîmée par le test, avant ce bootstrap : $conf_avant"
+        echo "configuration de nginx après ce bootstrap : $conf_apres"
+    } >>"$sortie"
+    if [[ $conf_avant == "configuration différente du dépôt,site non activé" \
+        && $conf_apres == "configuration identique au dépôt,site activé,nginx -t sans erreur" ]]; then
+        resultat TA OK "configuration de nginx abîmée (une ligne en trop, site désactivé) : la relance du bootstrap la remet en place"
+    else
+        resultat TA KO "configuration de nginx abîmée : avant « $conf_avant », après la relance du bootstrap « $conf_apres »"
+    fi
+    # Pour la suite du cycle : le stagiaire retire sa page, et la page de départ
+    # est reposée au prénom de test, sans bootstrap de plus.
+    en_stagiaire "rm -f /srv/site/index.html" || true
+    cible 'sudo decouverte-site installer' >/dev/null 2>&1 || true
+    titre_page=$(en_stagiaire "grep h1 /srv/site/index.html" 2>&1 || true)
+    echo "titre de la page de départ reposée pour la suite du cycle : $titre_page" >>"$sortie"
+    if [[ $titre_page != "<h1>$PRENOM_TEST vous souhaite la bienvenue !</h1>" ]]; then
+        resultat TA KO "la page de départ du site web n'est pas revenue au prénom de test (titre « $titre_page »)"
     fi
 }
 

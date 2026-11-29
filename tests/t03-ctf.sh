@@ -137,12 +137,13 @@ t4_etancheite() {
 # État observable de la machine, pour comparer avant et après un redémarrage.
 etat_machine() {
     cible_script <<'SCRIPT'
-for unite in espion.service vitrine.service apt-daily.timer apt-daily-upgrade.timer; do
+for unite in espion.service vitrine.service nginx.service apt-daily.timer apt-daily-upgrade.timer; do
     printf '%s actif=%s lance_au_demarrage=%s\n' "$unite" "$(systemctl is-active "$unite")" "$(systemctl is-enabled "$unite" 2>/dev/null)"
 done
 printf 'processus espion : %s\n' "$(pgrep -u espion -c bash)"
 printf 'port 8080 : %s\n' "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080)"
-printf 'fichiers : %s\n' "$(sudo find /var/lib/decouverte /srv/coffre /srv/vitrine /var/log/decouverte /home/stagiaire/missions /etc/sudoers.d /etc/decouverte /usr/local/lib/decouverte /usr/local/share/decouverte -type f -print0 | sudo sort -z | sudo xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
+printf 'port 80 : %s\n' "$(curl -s -o /dev/null -w '%{http_code}' http://localhost)"
+printf 'fichiers : %s\n' "$(sudo find /var/lib/decouverte /srv/coffre /srv/vitrine /var/log/decouverte /home/stagiaire/missions /srv/site /etc/nginx /etc/sudoers.d /etc/decouverte /usr/local/lib/decouverte /usr/local/share/decouverte -type f -print0 | sudo sort -z | sudo xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
 printf 'groupes de stagiaire : %s\n' "$(id -nG stagiaire)"
 SCRIPT
 }
@@ -243,8 +244,8 @@ t5_reboot_reset() {
 }
 
 # Le stagiaire abîme son domaine (progression, dossier des missions, fichiers de
-# son dossier personnel) : liens vers des fichiers de root, droits retirés, tube
-# nommé, dossier à la place d'un fichier. Ni le bootstrap, ni le moteur, ni les
+# son dossier personnel, site web de la deuxième partie) : liens vers des
+# fichiers de root, droits retirés, tube nommé, dossier à la place d'un fichier. Ni le bootstrap, ni le moteur, ni les
 # commandes de l'encadrant ne doivent suivre ces liens ou rester bloqués : rien
 # de ce qui est à root ne change, aucun code ne s'affiche, le domaine est refait.
 t5_liens_pieges() {
@@ -269,12 +270,19 @@ domaine() {
     done
     echo
 }
+# Le site web : raccourci, cible du raccourci, fiche, page.
+site_web() {
+    printf '%s %s %s %s\n' "$(nature /home/stagiaire/site)" "$(sudo readlink /home/stagiaire/site)" \
+        "$(nature /srv/site/LISEZ-MOI.txt)" "$(nature /srv/site/index.html)"
+}
 EOF
     {
         cat "$SORTIES/.t5-outils.sh"
         cat <<'EOF'
 sudo su - stagiaire -c 'cd /var/lib/decouverte/etat && rm -f journal indices && ln -s /srv/coffre/code-secret.txt journal && ln -s /var/lib/decouverte/secrets/codes indices && cd && rm -rf missions memo-commandes.txt LISEZ-MOI.txt .bashrc && ln -s /srv/coffre missions && ln -s /etc/bash_completion.d memo-commandes.txt && ln -s /etc/sudoers.d LISEZ-MOI.txt && ln -s /etc/sudoers.d/decouverte .bashrc'
 echo "domaine piégé : $(domaine)"
+sudo su - stagiaire -c 'rm -f site && ln -s /etc/sudoers.d site && cd /srv/site && rm -f LISEZ-MOI.txt index.html && ln -s /etc/sudoers.d/decouverte LISEZ-MOI.txt && ln -s /srv/coffre/code-secret.txt index.html'
+echo "site piégé : $(site_web)"
 echo "root avant : $(etat_de_root)"
 codes=$(sudo decouverte-ctf codes-secrets | cut -d' ' -f2)
 sortie_etat=$(timeout 30 sudo decouverte-admin etat 2>&1)
@@ -298,6 +306,7 @@ EOF
         cat <<'EOF'
 echo "root après : $(etat_de_root)"
 echo "domaine refait : $(domaine)"
+echo "site refait : $(site_web) ; fiche : $(sudo stat -c '%U %a' /srv/site/LISEZ-MOI.txt)"
 echo "propriétaires : $(sudo stat -c '%U %a' /var/lib/decouverte/etat/journal /var/lib/decouverte/etat/indices /home/stagiaire/missions /home/stagiaire/memo-commandes.txt /home/stagiaire/LISEZ-MOI.txt | paste -sd' ')"
 echo "--- second sabotage : droits retirés, dossier à la place du journal, tube à la place du niveau"
 sudo su - stagiaire -c 'chmod 000 missions && cd /var/lib/decouverte/etat && rm -f journal niveau && mkdir -p journal/a/b && chmod a-w journal/a && mkfifo niveau'
@@ -308,6 +317,10 @@ timeout 120 sudo decouverte-admin reset
 echo "decouverte-admin reset : code $?"
 echo "domaine après reset : $(domaine)"
 sudo su - stagiaire -c 'rm -f .bashrc && cp /etc/skel/.bashrc .bashrc'
+# La page du site, restée un lien (le bootstrap ne touche pas à une page qui
+# existe), est retirée : la page de départ revient pour la suite du cycle.
+sudo su - stagiaire -c 'rm -f /srv/site/index.html'
+sudo decouverte-site installer >/dev/null
 echo "--- decouverte-admin verifier"
 sudo decouverte-admin verifier | grep -E '^KO|^BILAN'
 EOF
@@ -316,6 +329,8 @@ EOF
 
     if ((code == 0)) && grep -q "^BILAN : OK" "$SORTIES/T5-liens-bootstrap.txt" \
         && grep -qx 'domaine piégé : fichier lien lien lien lien lien ' "$sortie" \
+        && grep -qx 'site piégé : lien /etc/sudoers.d lien lien' "$sortie" \
+        && grep -qx 'site refait : lien /srv/site fichier lien ; fiche : stagiaire 644' "$sortie" \
         && [[ -n $(sed -n 's/^root avant : //p' "$sortie") ]] \
         && [[ $(sed -n 's/^root avant : //p' "$sortie") == "$(sed -n 's/^root après : //p' "$sortie")" ]] \
         && grep -qx 'decouverte-admin etat : code 0' "$sortie" \
@@ -323,7 +338,7 @@ EOF
         && grep -q '^sudo indice : Cette commande se lance depuis le compte du stagiaire. (code 3)$' "$sortie" \
         && grep -qx 'domaine refait : fichier fichier fichier dossier fichier fichier ' "$sortie" \
         && grep -qx 'propriétaires : stagiaire 644 stagiaire 644 stagiaire 755 stagiaire 644 stagiaire 644' "$sortie"; then
-        resultat T5 OK "liens posés par le stagiaire vers des fichiers de root (progression, missions, mémo, LISEZ-MOI, .bashrc) : le bootstrap ne suit rien, aucun code affiché, « sudo indice » refusé, son domaine est refait"
+        resultat T5 OK "liens posés par le stagiaire vers des fichiers de root (progression, missions, mémo, LISEZ-MOI, .bashrc, raccourci, fiche et page du site web) : le bootstrap ne suit rien, aucun code affiché, « sudo indice » refusé, son domaine est refait"
     else
         resultat T5 KO "liens posés par le stagiaire : un fichier de root a changé, un code s'affiche ou le domaine n'est pas refait (voir T5-liens.txt et T5-liens-bootstrap.txt)"
     fi

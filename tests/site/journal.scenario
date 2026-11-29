@@ -1,0 +1,9 @@
+# Le journal d'accès suivi en direct, comme le dit la fiche. La visite attendue
+# est faite par le stagiaire pendant que tail tourne (voir t07-site.sh).
+jusqu'a 20 \$ $
+taper tail -f /var/log/nginx/access.log
+jusqu'a 60 GET /\?visite-en-direct-t7 HTTP
+touche ctrl-c
+jusqu'a 10 \$ $
+taper exit
+attendre 1

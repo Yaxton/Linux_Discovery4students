@@ -372,3 +372,16 @@ Les commandes qui commencent par `sudo` se tapent sous ton compte. Depuis le ter
 | Le stagiaire veut recommencer GameShell | dans sa session : `gameshell --recommencer` |
 | Une mission ne marche plus (fichier effacé, service arrêté) | relancer le bootstrap (derrière un proxy : avec les commandes de la section 3, il faut le réseau), puis `sudo decouverte-admin verifier` |
 | La session graphique rame | dans sa session : `xfconf-query -c xfwm4 -p /general/use_compositing -s false` |
+
+Pour la deuxième partie, le serveur web :
+
+| Problème | Commande |
+|---|---|
+| Son site ne répond plus ou affiche une erreur, et il ne s'en sort pas | `sudo decouverte-admin reparer` : le site revient, le texte de sa page est gardé |
+| `reparer` répond `KO  Le site n'est pas revenu à son état normal` | la configuration de nginx a peut-être été modifiée (une fois promu, il a `sudo`). Relance la commande du bootstrap (il faut le réseau) : elle remet en place la configuration du site, sans toucher à sa page. Elle ne démarre pas le serveur : tape ensuite de nouveau `sudo decouverte-admin reparer`. La remise de la configuration par le bootstrap est essayée, pas cette suite complète |
+| `incident 1` ou `incident 2` répond `KO  Incident ... non lancé` | le site ne répond pas comme il faut. S'il n'a pas encore démarré son serveur (étapes 1 et 2 de sa fiche), ou s'il travaille encore sur le ticket d'avant : ce n'est pas une panne, laisse-le finir, puis relance l'incident. Sinon : `sudo decouverte-admin reparer`, puis relance l'incident |
+| `sudo` lui répond en anglais « I'm sorry stagiaire. I'm afraid I can't do that » | il n'a pas, ou plus, le grade d'administrateur : `sudo decouverte-admin promouvoir` |
+| Le navigateur ne s'ouvre pas, sa fenêtre reste vide, ou une fenêtre demande de choisir un navigateur (ferme-la sans rien choisir) | la fiche se suit sans lui : `curl http://localhost` affiche la même page |
+| Dans le navigateur, l'adresse tapée se déforme (lettres en trop), ou une page de recherche s'ouvre | le navigateur léger complète ce qu'on tape et se mélange quand on tape vite. Effacer la barre d'adresse et retaper `http://localhost` lentement, lettre après lettre. À défaut, `curl http://localhost` dans le terminal affiche la même page |
+| Le bilan du bootstrap dit « paquets optionnels non installés : epiphany-browser » | le navigateur n'a pas pu être installé. Sans gravité : `curl`, comme ci-dessus |
+| Où en est son site ? | `sudo decouverte-admin etat`, dernière ligne : serveur démarré ou arrêté, et le code que répond `http://localhost` (200 quand tout va bien) |

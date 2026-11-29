@@ -1,0 +1,147 @@
+TON PREMIER SERVEUR WEB
+=======================
+
+Bravo pour les 8 codes ! Ton tuteur t'a donné le grade d'administrateur.
+Ta nouvelle mission : mettre en ligne ton propre site web, sur cette machine.
+
+Comment lire cette fiche
+  Espace descend d'une page, b remonte d'une page, q ferme la fiche.
+  Garde-la ouverte ici, et ouvre un deuxième terminal avec Ctrl+Alt+T :
+  c'est là que tu taperas les commandes.
+  Les commandes à taper sont les lignes décalées vers la droite.
+
+Ton nouveau pouvoir : sudo
+  Tu peux maintenant lancer n'importe quelle commande avec les droits de
+  root : il suffit d'écrire sudo devant. La machine te demande alors TON
+  mot de passe, celui de ta session. Des étoiles s'affichent à la place
+  des lettres. Termine par Entrée.
+  Si sudo répond « I'm sorry stagiaire », tu n'as pas encore le grade :
+  appelle ton tuteur.
+
+
+1. Démarre le serveur web
+-------------------------
+
+Un serveur web est un programme qui envoie des pages web à ceux qui les
+demandent. Celui de cette machine s'appelle nginx. C'est un service,
+comme la balise de la mission 6. Il est installé, mais arrêté.
+
+Regarde son état :
+
+    systemctl status nginx
+
+La ligne « Active » dit inactive (dead) : il est arrêté.
+Si l'affichage reste figé, appuie sur q.
+
+Démarre-le, puis regarde de nouveau son état :
+
+    sudo systemctl start nginx
+    systemctl status nginx
+
+La ligne « Active » dit maintenant active (running) : il tourne.
+
+
+2. Fais-le démarrer tout seul
+-----------------------------
+
+Pour l'instant, nginx resterait arrêté après un redémarrage de la machine.
+Demande à la machine de le lancer à chaque démarrage :
+
+    sudo systemctl enable nginx
+
+En anglais, enable veut dire « activer ».
+La machine répond par quelques lignes en anglais : c'est normal.
+
+
+3. Regarde ton site
+-------------------
+
+Ton site a une adresse : http://localhost
+localhost veut dire « cette machine ». Ton site ne se voit que d'ici :
+personne d'autre ne peut le regarder, tu peux tout essayer.
+
+Demande la page depuis le terminal, comme à la mission 8 :
+
+    curl http://localhost
+
+Regarde-la maintenant dans un navigateur, le programme qui affiche les
+pages web :
+  1. clique sur le menu, tout en haut à gauche de l'écran ;
+  2. clique sur Navigateur Web.
+
+Ta page s'affiche toute seule ? Parfait. Sinon, clique dans la barre
+d'adresse, en haut de la fenêtre du navigateur. Tape http://localhost
+sans te presser, lettre après lettre, puis appuie sur Entrée.
+
+Si une fenêtre te demande de choisir un navigateur, c'est que la machine
+n'en a pas : ferme-la et continue avec curl, la page est la même.
+
+
+4. Modifie ta page
+------------------
+
+Ta page est le fichier index.html du dossier /srv/site.
+Un raccourci nommé site y mène depuis ton dossier personnel :
+
+    cd
+    cd site
+    ls -l
+
+Ouvre la page avec nano, un éditeur de texte qui marche dans le terminal :
+
+    nano index.html
+
+La page est écrite en HTML : du texte entouré de balises. Une balise est
+un mot entre < et >. Par exemple <h1> ouvre un grand titre et </h1> le
+ferme ; <p> et </p> entourent un paragraphe.
+Change le texte entre les balises, sans toucher aux balises.
+
+Dans nano, déplace-toi avec les flèches. Puis :
+  Ctrl+O, puis Entrée   enregistre le fichier
+  Ctrl+X                quitte nano
+
+Retourne dans le navigateur et appuie sur la touche F5 : elle recharge
+la page. Tes changements sont en ligne !
+
+
+5. Regarde tes visiteurs arriver
+--------------------------------
+
+nginx note chaque visite dans un fichier, le journal d'accès :
+une ligne par page demandée. Affiche-le en direct :
+
+    tail -f /var/log/nginx/access.log
+
+tail affiche la fin d'un fichier. Avec -f, il reste ouvert et montre
+les nouvelles lignes dès qu'elles arrivent.
+
+Recharge ta page dans le navigateur (F5) : à chaque fois, une ligne
+apparaît. On y lit l'heure, la page demandée (GET /), puis un code :
+200 veut dire « page envoyée, tout va bien ».
+
+Pas de navigateur ? Ouvre un troisième terminal avec Ctrl+Alt+T et
+tape dedans :
+
+    curl http://localhost
+
+Pour arrêter tail, appuie sur Ctrl+C.
+
+
+6. Tes premiers clients
+-----------------------
+
+Ton site marche. Mais un site a des visiteurs, et parfois des pannes.
+Quand un client a un problème, il écrit un ticket : un message qui
+décrit la panne. À toi de trouver la cause et de réparer.
+
+C'est ton tuteur qui apporte les tickets. Appelle-le maintenant et
+montre-lui ton site. Attends qu'il te dise que le premier ticket est là.
+
+Ferme alors cette fiche avec q. Dans ce terminal-ci, lis le ticket :
+
+    cd
+    less tickets/ticket-1.txt
+
+Garde l'autre terminal pour taper tes commandes.
+Pour relire cette fiche plus tard : less /srv/site/LISEZ-MOI.txt
+Le ticket suivant s'appellera ticket-2.txt. Bon courage !

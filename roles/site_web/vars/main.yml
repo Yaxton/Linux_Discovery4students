@@ -1,0 +1,12 @@
+---
+# Navigateur installé par apt quand la machine n'en a aucun (installation
+# « Xubuntu Minimal ») : léger, et son moteur d'affichage est déjà sur l'ISO.
+site_web_navigateur_paquet: epiphany-browser
+site_web_navigateur_commande: /usr/bin/epiphany
+# Fichiers de bureau qui déclarent ouvrir les adresses http sans être un autre
+# navigateur : l'aiguillage du bureau Xfce, et le navigateur ci-dessus.
+site_web_pas_un_autre_navigateur:
+  - xfce4-web-browser.desktop
+  - org.gnome.Epiphany.desktop
+# Dossier des réglages par défaut des applications du bureau (schémas GSettings).
+site_web_reglages_applications: /usr/share/glib-2.0/schemas

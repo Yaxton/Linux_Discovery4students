@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# decouverte-site : met en place le site web du stagiaire (deuxième partie de
+# la journée) et remet son contenu en état. Réservé à root.
+#
+#   installer   pose ce qui manque : racine /srv/site, page de départ, fiche,
+#               raccourci « site ». Ne défait rien de ce que le stagiaire ou un
+#               incident a changé. Appelé par chaque bootstrap.
+#   reparer     rend en plus la page et les dossiers servables par le serveur
+#               web. Appelé par « decouverte-admin reparer ».
+#
+# Root ne fait ici que créer la racine du site dans /srv et la donner au
+# stagiaire, et composer le texte de la page de départ (modèle et prénom, lus
+# dans des fichiers de root). Tout le reste se passe dans des dossiers qui
+# appartiennent au stagiaire, donc sous son identité : voir site-stagiaire.sh.
+# Sortie : une ligne « FAIT ... » par changement, puis MODIFIE ou INCHANGE.
+set -Eeuo pipefail
+umask 022
+# Rien ici ne sort de la machine. L'adresse d'un proxy peut porter un mot de
+# passe : elle ne doit pas passer aux processus lancés au nom du stagiaire.
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY
+
+LIB=/usr/local/lib/decouverte
+MODELES=/usr/local/share/decouverte/site
+# Empreinte (sha256) du texte de la dernière page de départ que cette commande
+# a fait poser. Elle permet de reconnaître une page que le stagiaire n'a
+# jamais modifiée : celle-là suit un changement de prénom.
+# Fichier de root, dans un dossier de root : rien n'est lu chez le stagiaire.
+EMPREINTE=/var/lib/decouverte/site-page-de-depart.sha256
+RACINE_SITE=/srv/site
+COMPTE=stagiaire
+PRENOM=""
+if [[ -r /etc/decouverte/decouverte.conf ]]; then
+    # shellcheck source=/dev/null
+    . /etc/decouverte/decouverte.conf
+fi
+
+usage() {
+    echo "Usage : decouverte-site installer | reparer   (réservé à root)" >&2
+}
+
+# Texte de la page de départ, au prénom lu dans les paramètres de la journée.
+page_de_depart() {
+    local modele auteur="$PRENOM"
+    if [[ -z $auteur ]]; then
+        auteur="Toute l'équipe"
+    fi
+    modele=$(<"$MODELES/page-de-depart.html")
+    # Un prénom ne contient ni « & » ni « < » : précaution, si le fichier des
+    # paramètres a été retouché à la main.
+    auteur=${auteur//&/"&amp;"}
+    auteur=${auteur//</"&lt;"}
+    auteur=${auteur//>/"&gt;"}
+    printf '%s\n' "${modele//@PRENOM@/"$auteur"}"
+}
+
+# /srv appartient à root : le stagiaire ne peut ni y créer la racine du site,
+# ni la remplacer par un lien. Root la crée donc, et la lui donne. Une racine
+# qui est déjà un dossier du stagiaire n'est pas touchée : ses droits sont
+# l'affaire du stagiaire (et de site-stagiaire.sh, sous son identité).
+preparer_racine() {
+    if [[ -L $RACINE_SITE || ! -d $RACINE_SITE ]]; then
+        rm -f -- "$RACINE_SITE"
+        install -d -m 0755 -o "$COMPTE" -g "$COMPTE" "$RACINE_SITE"
+        echo "FAIT dossier $RACINE_SITE créé pour le compte $COMPTE"
+    elif [[ $(stat -c %U -- "$RACINE_SITE") != "$COMPTE" ]]; then
+        chown "$COMPTE:$COMPTE" -- "$RACINE_SITE"
+        echo "FAIT dossier $RACINE_SITE rendu au compte $COMPTE"
+    fi
+}
+
+principal() {
+    local faits texte empreinte precedente=""
+    if ((EUID != 0)); then
+        echo "decouverte-site est réservé à root." >&2
+        exit 2
+    fi
+    case "${1:-}" in
+        installer | reparer) ;;
+        *)
+            usage
+            exit 2
+            ;;
+    esac
+    if ! id "$COMPTE" >/dev/null 2>&1; then
+        echo "Compte $COMPTE introuvable." >&2
+        exit 1
+    fi
+    # Un dossier où le stagiaire a le droit de se trouver.
+    cd /
+    # Le texte de la page de départ et son empreinte sont calculés ici, par
+    # root. site-stagiaire.sh reçoit le texte sur son entrée, et l'empreinte de
+    # la dernière page posée en argument : à lui de voir, sous l'identité du
+    # stagiaire, si la page est encore celle-là.
+    texte=$(page_de_depart)
+    empreinte=$(printf '%s\n' "$texte" | sha256sum | cut -d' ' -f1)
+    if [[ -f $EMPREINTE && ! -L $EMPREINTE ]]; then
+        read -r precedente <"$EMPREINTE" || true
+    fi
+    if [[ ! $precedente =~ ^[0-9a-f]{64}$ ]]; then
+        precedente=aucune
+    fi
+    faits=$(preparer_racine && printf '%s\n' "$texte" \
+        | runuser -u "$COMPTE" -- bash "$LIB/site-stagiaire.sh" "$1" "$precedente")
+    if [[ -z $faits ]]; then
+        echo INCHANGE
+        return 0
+    fi
+    printf '%s\n' "$faits"
+    # site-stagiaire.sh annonce par « FAIT page de départ ... » qu'il vient de
+    # poser ce texte : c'est alors son empreinte qui est notée. Tant que la
+    # page n'a pas été posée de nouveau (page modifiée par le stagiaire, ou
+    # sans droits pendant un incident), l'empreinte notée ne change pas.
+    if [[ $faits == *"FAIT page de départ"* ]]; then
+        printf '%s\n' "$empreinte" >"$EMPREINTE"
+    fi
+    echo MODIFIE
+}
+
+principal "$@"

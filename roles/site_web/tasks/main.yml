@@ -1,0 +1,225 @@
+---
+# Deuxième partie de la journée : « ton premier serveur web » (SPEC, 7.4).
+# nginx est installé, arrêté et désactivé : le démarrer est l'activité du
+# stagiaire. Ensuite, son état lui appartient : un nouveau passage du
+# bootstrap ne l'arrête pas et ne le démarre pas.
+
+- name: Relever si le serveur web a déjà été mis en place
+  ansible.builtin.stat:
+    path: "{{ decouverte_etat }}/site-web-en-place"
+  register: site_web_marque
+
+# policy_rc_d 101 : le paquet ne démarre pas le service à l'installation. Le
+# site par défaut du paquet, qui écoute sur toutes les adresses, ne sert jamais.
+# La configuration posée ensuite ne change plus : nginx la lit à son démarrage,
+# et ce rôle ne le recharge jamais (son état appartient au stagiaire).
+- name: Installer nginx sans le démarrer
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    install_recommends: false
+    update_cache: false
+    lock_timeout: 300
+    policy_rc_d: 101
+
+- name: Installer la configuration du site du stagiaire
+  ansible.builtin.copy:
+    src: nginx-site.conf
+    dest: /etc/nginx/sites-available/decouverte
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Activer le site du stagiaire
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/decouverte
+    dest: /etc/nginx/sites-enabled/decouverte
+    state: link
+    owner: root
+    group: root
+
+- name: Retirer le site par défaut de nginx
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: Contrôler la configuration de nginx
+  ansible.builtin.command:
+    cmd: nginx -t -q
+  changed_when: false
+
+- name: Arrêter et désactiver nginx à la première mise en place
+  ansible.builtin.systemd_service:
+    name: nginx.service
+    state: stopped
+    enabled: false
+  when: not site_web_marque.stat.exists
+
+- name: Noter que le serveur web a été mis en place
+  ansible.builtin.copy:
+    dest: "{{ decouverte_etat }}/site-web-en-place"
+    content: "nginx a été arrêté et désactivé une fois. Depuis, son état appartient au stagiaire.\n"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Créer le répertoire des modèles du site
+  ansible.builtin.file:
+    path: "{{ decouverte_partage }}/site"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Installer la fiche et la page de départ modèles
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ decouverte_partage }}/site/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - LISEZ-MOI.txt
+    - page-de-depart.html
+
+- name: Installer les commandes de mise en place du site
+  ansible.builtin.copy:
+    src: "{{ item.fichier }}"
+    dest: "{{ item.destination }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { fichier: site-stagiaire.sh, destination: "{{ decouverte_lib }}/site-stagiaire.sh", mode: "0644" }
+    - { fichier: decouverte-site, destination: /usr/local/sbin/decouverte-site, mode: "0750" }
+  loop_control:
+    label: "{{ item.destination }}"
+
+# La racine du site et le dossier personnel appartiennent au stagiaire : ce
+# script y travaille sous son identité, et ne pose que ce qui manque.
+- name: Mettre en place le site du stagiaire
+  ansible.builtin.command:
+    cmd: /usr/local/sbin/decouverte-site installer
+  register: site_web_installation
+  changed_when: "'MODIFIE' in site_web_installation.stdout"
+
+# Navigateur : l'installation « Xubuntu Minimal » n'en a aucun. Un navigateur
+# léger est alors installé, et le bureau Xfce apprend à s'en servir. Si la
+# machine a déjà un navigateur (Firefox de l'installation complète), rien
+# n'est installé ni réglé.
+- name: Chercher un navigateur graphique déjà installé
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -rlsE
+      - --include=*.desktop
+      - "^MimeType=.*x-scheme-handler/http"
+      - /usr/share/applications
+      - /usr/local/share/applications
+      - /var/lib/snapd/desktop/applications
+  register: site_web_fichiers_http
+  changed_when: false
+  failed_when: false
+
+- name: Retenir si la machine est sans navigateur
+  ansible.builtin.set_fact:
+    site_web_sans_navigateur: >-
+      {{ site_web_fichiers_http.stdout_lines | map('basename')
+         | difference(site_web_pas_un_autre_navigateur) | length == 0 }}
+
+# Paquet optionnel : son échec n'arrête pas l'installation, et le rôle gadgets
+# le signale dans le bilan (la page se lit aussi avec curl).
+- name: Retenir le navigateur parmi les paquets optionnels
+  ansible.builtin.set_fact:
+    site_web_paquets_optionnels: "{{ [site_web_navigateur_paquet] if site_web_sans_navigateur else [] }}"
+
+- name: Installer un navigateur léger sur une machine qui n'en a pas
+  ansible.builtin.apt:
+    name: "{{ site_web_navigateur_paquet }}"
+    state: present
+    install_recommends: false
+    update_cache: false
+    lock_timeout: 300
+  when: site_web_sans_navigateur
+  failed_when: false
+
+- name: Relever si le navigateur léger est installé
+  ansible.builtin.stat:
+    path: "{{ site_web_navigateur_commande }}"
+  register: site_web_navigateur
+
+- name: Relever les réglages du bureau Xfce
+  ansible.builtin.stat:
+    path: /etc/xdg/xdg-xubuntu/xfce4/helpers.rc
+  register: site_web_reglages_xfce
+
+# Sans ce réglage, l'entrée « Navigateur Web » du menu (comme la commande
+# xdg-open) ouvre une fenêtre qui demande de choisir un navigateur : le bureau
+# attend Firefox, qui n'est pas là.
+- name: Faire de ce navigateur celui du bureau Xfce
+  ansible.builtin.lineinfile:
+    path: /etc/xdg/xdg-xubuntu/xfce4/helpers.rc
+    regexp: "^WebBrowser="
+    line: WebBrowser=epiphany
+  when:
+    - site_web_sans_navigateur
+    - site_web_navigateur.stat.exists
+    - site_web_reglages_xfce.stat.exists
+
+# Sans cette association, le navigateur demande à son premier lancement s'il
+# doit devenir le navigateur par défaut.
+- name: Associer ce navigateur aux adresses web
+  ansible.builtin.copy:
+    src: mimeapps.list
+    dest: /etc/xdg/mimeapps.list
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - site_web_sans_navigateur
+    - site_web_navigateur.stat.exists
+
+# Le navigateur léger s'ouvre sur le site du stagiaire, sans adresse à taper.
+# Sa barre d'adresse complète d'elle-même ce qu'on y tape, et mélange les
+# lettres quand on tape vite : « http://localhost » y est devenu
+# « http://localhostps// » sur l'écran de la cible. Il n'envoie plus non plus
+# chaque lettre tapée à un moteur de recherche.
+- name: Régler la page d'accueil du navigateur léger
+  ansible.builtin.copy:
+    src: epiphany.gschema.override
+    dest: "{{ site_web_reglages_applications }}/90_decouverte.gschema.override"
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - site_web_sans_navigateur
+    - site_web_navigateur.stat.exists
+
+# Ces réglages ne valent qu'une fois compilés. La comparaison des dates, et non
+# le « changed » de la tâche précédente : un bootstrap interrompu entre les deux
+# compile quand même au passage suivant.
+- name: Relever les réglages des applications et leur forme compilée
+  ansible.builtin.stat:
+    path: "{{ site_web_reglages_applications }}/{{ item }}"
+  loop:
+    - 90_decouverte.gschema.override
+    - gschemas.compiled
+  register: site_web_reglages
+
+- name: Compiler les réglages des applications
+  ansible.builtin.command:
+    cmd: "glib-compile-schemas {{ site_web_reglages_applications }}"
+  when:
+    - site_web_reglages.results[0].stat.exists
+    - >-
+      not site_web_reglages.results[1].stat.exists
+      or site_web_reglages.results[0].stat.mtime > site_web_reglages.results[1].stat.mtime
+  changed_when: true
+
+- name: Installer les contrôles du site web
+  ansible.builtin.copy:
+    src: verif-site.sh
+    dest: "{{ decouverte_lib }}/verifs.d/60-site.sh"
+    owner: root
+    group: root
+    mode: "0644"

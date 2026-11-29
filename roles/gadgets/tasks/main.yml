@@ -30,7 +30,9 @@
     owner: root
     group: root
     mode: "0644"
+  # Le rôle site_web y ajoute le navigateur, quand il a voulu en installer un.
   vars:
     gadgets_absents: >-
-      {{ (decouverte_paquets_optionnels + decouverte_paquets_optionnels_en_plus)
+      {{ (decouverte_paquets_optionnels + decouverte_paquets_optionnels_en_plus
+          + (site_web_paquets_optionnels | default([])))
          | difference(ansible_facts.packages.keys() | list) | sort }}

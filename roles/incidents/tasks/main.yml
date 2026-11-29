@@ -1,0 +1,38 @@
+---
+# Incidents simulés sur le site web (SPEC, 7.5) : commandes de l'encadrant
+# « decouverte-admin incident N » et « decouverte-admin reparer ».
+
+- name: Créer le répertoire des tickets modèles
+  ansible.builtin.file:
+    path: "{{ decouverte_partage }}/tickets"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Installer les tickets des incidents
+  ansible.builtin.copy:
+    src: "tickets/{{ item }}"
+    dest: "{{ decouverte_partage }}/tickets/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - ticket-1.txt
+    - ticket-2.txt
+
+- name: Installer la commande des incidents
+  ansible.builtin.copy:
+    src: decouverte-incidents
+    dest: /usr/local/sbin/decouverte-incidents
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Installer les contrôles des incidents
+  ansible.builtin.copy:
+    src: verif-incidents.sh
+    dest: "{{ decouverte_lib }}/verifs.d/70-incidents.sh"
+    owner: root
+    group: root
+    mode: "0644"

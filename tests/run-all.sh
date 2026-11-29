@@ -48,6 +48,8 @@ fi
 . "$RACINE/tests/t03-ctf.sh"
 # shellcheck source=tests/ta-accueil.sh
 . "$RACINE/tests/ta-accueil.sh"
+# shellcheck source=tests/t07-site.sh
+. "$RACINE/tests/t07-site.sh"
 # shellcheck source=tests/tp-publication.sh
 . "$RACINE/tests/tp-publication.sh"
 # shellcheck source=tests/t11-proxy.sh
@@ -55,11 +57,11 @@ fi
 # shellcheck source=tests/tl-reseau-lent.sh
 . "$RACINE/tests/tl-reseau-lent.sh"
 
-TESTS="${TESTS:-T10 T9 T1 T2 T3 T5 T6 TA TP T11}"
+TESTS="${TESTS:-T10 T9 T1 T2 T3 T5 T6 TA T7 TP T11}"
 DEBUT_CYCLE=$(date +%s)
 MEDIA_INFO="non relevé"
 
-TESTS_CONNUS="T10 T9 T1 T2 T3 T5 T6 TA TP T11"
+TESTS_CONNUS="T10 T9 T1 T2 T3 T5 T6 TA T7 TP T11"
 # Hors du cycle, à lancer seuls après une publication : TESTS=TE tests/run-all.sh,
 # puis TESTS=T11P tests/run-all.sh
 TESTS_HORS_CYCLE="TE T11P TL"
@@ -89,8 +91,10 @@ remise_a_zero() {
     "$RACINE/tools/lab-reset.sh" reset
 }
 
-ecrire_rapport() {
-    local rapport="$SORTIES/rapport.md" nb_ok nb_ko fichier
+# composer_rapport FICHIER : écrit le rapport du cycle à partir des résultats
+# et des sorties réelles.
+composer_rapport() {
+    local rapport="$1" nb_ok nb_ko fichier
     # shellcheck source=/dev/null
     . "$RACINE/iso-reference.env"
     nb_ok=$(grep -c $'\tOK\t' "$RESULTATS" || true)
@@ -137,10 +141,29 @@ ecrire_rapport() {
             echo '```'
         done
     } >"$rapport"
+}
+
+ecrire_rapport() {
+    local rapport="$SORTIES/rapport.md" typographie="$SORTIES/rapport-typographie.txt" destination
+    composer_rapport "$rapport"
+    # Le rapport est fait pour être publié dans le dépôt : la règle de
+    # typographie s'y applique. Les sorties réelles sont passées par assainir,
+    # qui remplace les caractères interdits. S'il en reste un, c'est ce
+    # cycle-ci qui échoue, et non le contrôle T10 du cycle suivant.
+    if typographie_interdite "$rapport" >"$typographie"; then
+        resultat RAPPORT KO "le rapport du cycle contient un tiret cadratin ou une flèche Unicode (voir rapport-typographie.txt)"
+        # Le rapport est refait : il porte ainsi ce KO.
+        composer_rapport "$rapport"
+    else
+        rm -f "$typographie"
+    fi
     echo
     echo "Rapport : $rapport"
     if [[ $PUBLIER == oui ]]; then
-        local destination
+        if [[ -e $typographie ]]; then
+            echo "Rapport non copié dans docs/ : il contient un caractère interdit."
+            return 0
+        fi
         destination="docs/$("$RACINE/tools/lab-reset.sh" rapport)"
         cp "$rapport" "$RACINE/$destination"
         echo "Copié dans $destination"
@@ -170,7 +193,7 @@ derouler() {
         t10_qualite
     fi
 
-    if demande T9 || demande T1 || demande T2 || demande T3 || demande T5 || demande T6 || demande TA || demande TP || demande T11 || demande TL; then
+    if demande T9 || demande T1 || demande T2 || demande T3 || demande T5 || demande T6 || demande TA || demande T7 || demande TP || demande T11 || demande TL; then
         servir_demarrer
         echo "Arbre servi à la cible : commit de test $COMMIT_TEST (identique à HEAD : $ARBRE_PROPRE)"
     fi
@@ -212,6 +235,17 @@ derouler() {
 
     if demande T6; then
         t6_gameshell
+    fi
+
+    # T7 passe après tout ce qui joue la première partie de la journée : il
+    # promeut le stagiaire. Son contrôle du navigateur et la vérification étendue de
+    # GameShell installent xvfb sur la cible : ils ferment la marche, juste
+    # avant une remise à zéro.
+    if demande T7; then
+        t7_site
+    fi
+
+    if demande T6; then
         t6_gameshell_etendu
     fi
 
