@@ -67,7 +67,7 @@ Sur un réseau d'entreprise, Internet passe souvent par un proxy. La VM ne repre
 http://archive.ubuntu.com/ubuntu/dists/resolute/InRelease
 http://security.ubuntu.com/ubuntu/dists/resolute-security/InRelease
 https://github.com/Yaxton/Linux_Discovery4students
-https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v2/bootstrap.sh
+https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh
 ```
 
 - Une adresse refusée ferme le chemin en ligne.
@@ -176,7 +176,7 @@ S'il y a un proxy sur ce réseau : vérifie d'abord que le câble virtuel est re
 Ouvre un terminal avec Ctrl+Alt+T (ou par le menu en haut à gauche, « Émulateur de terminal ») et tape la commande, en remplaçant le prénom :
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v2/bootstrap.sh | sudo bash -s -- --prenom Alex
+wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh | sudo bash -s -- --prenom Alex
 ```
 
 - Le tube `|` se tape avec AltGr et le 6 du haut du clavier, pas celui du pavé numérique. Essaie-le d'abord seul.
@@ -187,7 +187,7 @@ wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v2/b
 Si le tube ne passe pas, tape ces deux commandes, sans tube (variante non essayée telle quelle dans le lab) :
 
 ```sh
-wget -O b.sh https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v2/bootstrap.sh
+wget -O b.sh https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh
 sudo bash b.sh --prenom Alex
 ```
 
@@ -199,7 +199,7 @@ Proxy sans mot de passe, deux lignes dans le même terminal :
 
 ```sh
 export https_proxy=http://PROXY:PORT
-wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v2/bootstrap.sh | sudo bash -s -- --proxy http://PROXY:PORT --prenom Alex
+wget -qO- https://raw.githubusercontent.com/Yaxton/Linux_Discovery4students/v3/bootstrap.sh | sudo bash -s -- --proxy http://PROXY:PORT --prenom Alex
 ```
 
 - `PROXY` est le nom du proxy ou son adresse IP. Toujours `http://`, jamais `https://`.
