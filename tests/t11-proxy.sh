@@ -244,8 +244,10 @@ t11_traces() {
     {
         printf 'motif=%q\n' "$1"
         cat <<'EOF'
+# Hors des documents du dépôt cloné : un rapport de tests publié cite l'adresse
+# du proxy de lab, ce n'est pas un réglage de la machine.
 sudo grep -rIlE -D skip -e "$motif" /etc /root /home /opt /srv /usr/local /var/lib/decouverte \
-    /var/spool /var/tmp /tmp /run </dev/null 2>/dev/null | sed 's/^/fichier : /'
+    /var/spool /var/tmp /tmp /run </dev/null 2>/dev/null | grep -v '^/opt/decouverte/docs/' | sed 's/^/fichier : /'
 sudo grep -laE -e "$motif" /proc/[0-9]*/environ </dev/null 2>/dev/null | while read -r fichier; do
     numero=${fichier#/proc/}
     numero=${numero%/environ}
